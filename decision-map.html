@@ -126,15 +126,26 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .detail h3 small { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--muted); letter-spacing: .03em; }
 .detail .pick { font-size: 14px; color: var(--muted); max-width: 86ch; }
 .detail .pick b { color: var(--ink); font-weight: 500; }
+.detail h4, .cols h4 { margin: 0 0 4px; font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.facts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 14px; max-width: 86ch; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 12px 32px; }
 .cols > div { min-width: 0; }
-.cols h4 { margin: 0 0 4px; font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .cols ul, .busdef ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .cols li, .busdef li { font-size: 14px; padding-left: 26px; position: relative; }
 .cols li::before, .busdef li::before { content: ""; position: absolute; left: 0; top: .72em; width: 18px; border-top: 3px solid var(--c); }
 .cols li.fb::before, .busdef li.fb::before { border-top-style: dashed; }
 .cols li span, .busdef li span { color: var(--muted); }
 .detail button.clear { align-self: flex-start; font: inherit; font-size: 13px; color: var(--accent); background: none; border: 1px solid var(--rule); border-radius: 4px; padding: 2px 10px; cursor: pointer; }
+
+/* pipeline table */
+table.pipe { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+.pipe th, .pipe td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--rule); }
+.pipe tbody tr:last-child th, .pipe tbody tr:last-child td { border-bottom: 0; }
+.pipe thead th { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); background: var(--band); }
+.pipe tbody th { font-weight: 600; white-space: nowrap; }
+.pipe tbody th span { font-family: var(--mono); font-weight: 500; color: var(--accent); margin-right: 8px; }
+.pipe td.kind { color: var(--muted); }
+.pipe tr.heavy td.kind { color: var(--ink); font-weight: 500; }
 
 /* binding definitions */
 .buses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 26px 36px; }
@@ -156,9 +167,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <body>
 <main>
   <header>
-    <span class="eyebrow">EEG physical compute · planning framework · draft 4</span>
+    <span class="eyebrow">EEG physical compute · planning framework · draft 5</span>
     <h1>Which decisions are bound together</h1>
-    <p class="lede">Fourteen decisions in six layers, joined by twenty constraints. <strong>Only the application is fixed: EEG.</strong> Every other node is open, and the graph does not assume any particular medium.</p>
+    <p class="lede">Fourteen decisions in six layers, joined by twenty constraints. <strong>Only the application is fixed: EEG.</strong> The EEG pipeline to be offloaded is now known, and every node carries what that pipeline says about it. No medium is assumed.</p>
   </header>
 
   <section aria-label="How to read the graph">
@@ -183,9 +194,64 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       <div class="scroll">
         <svg class="graph" id="graph" viewBox="0 0 1026 846" role="img" aria-label="Layered dependency graph of 14 planning decisions. Arrows run from each decision to the decisions it constrains, coloured by five shared bindings. One dashed arrow feeds back from coupling structure to compute to replace."></svg>
       </div>
-      <figcaption>Select a decision to isolate what constrains it and what it constrains. Select a binding above to isolate one colour.</figcaption>
+      <figcaption>Select a decision to see what the EEG pipeline says about it, what constrains it and what it constrains. Select a binding above to isolate one colour.</figcaption>
     </figure>
     <div class="detail" id="detail" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>The EEG pipeline to offload</h2>
+    <p class="lede">From the Paper 2 methods summary: resting-state EEG from the TDBRAIN dataset, analysed in SPM25 with spectral dynamic causal modelling (DCM) and parametric empirical Bayes (PEB). Choosing the compute to replace means choosing among these stages.</p>
+    <div class="scroll">
+      <table class="pipe">
+        <thead><tr><th scope="col">Stage</th><th scope="col">Takes</th><th scope="col">Does</th><th scope="col">Gives</th><th scope="col">Kind of work</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><span>01</span>Spectral observation</th>
+            <td>26-channel EEG at 125 Hz in 4 s epochs</td>
+            <td>Screens epochs, projects onto 8 sensor modes, fits an order-8 autoregressive model, forms cross-spectra</td>
+            <td>Complex cross-spectral density, 42 frequencies × 8 × 8, for 4–45 Hz</td>
+            <td class="kind">One pass per recording</td></tr>
+          <tr class="heavy"><th scope="row"><span>02</span>DCM fit</th>
+            <td>The observed cross-spectra and four fixed cortical regions</td>
+            <td>Linearises a 32-state model, predicts cross-spectra from its frequency response, adjusts parameters until prediction matches observation</td>
+            <td>Posterior mean, covariance and free energy per recording. 12 coupling gains go forward.</td>
+            <td class="kind">Iterative, one fit per recording, 610 recordings</td></tr>
+          <tr><th scope="row"><span>03</span>Group PEB</th>
+            <td>12 gains and their covariance per recording</td>
+            <td>Pools recordings within person, fits a 323 × 7 between-person design, reduces and averages models</td>
+            <td>Adjusted contrast between depression and control groups on the 12 gains</td>
+            <td class="kind">Once per study, small matrices</td></tr>
+          <tr><th scope="row"><span>04</span>Prediction</th>
+            <td>12 posterior means per participant</td>
+            <td>Ridge logistic regression in nested cross-validation</td>
+            <td>Held-out diagnosis score. AUC 0.584, against 0.638 for the demographic baseline.</td>
+            <td class="kind">Once per study, small</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>What the pipeline changes in the plan</h2>
+    <p class="lede">These four points are a reading of the methods summary. They are not part of it and have not been checked by its authors.</p>
+    <div class="findings">
+      <div>
+        <h3>The heavy stage is a physical system on paper</h3>
+        <p>Stage 02 predicts cross-spectra from the frequency response of a 32-state linear network, and repeats that while adjusting parameters. A physical network of four coupled elements, driven with noise and measured at its outputs, produces that response by existing.</p>
+      </div>
+      <div>
+        <h3>The requirement is direction and adjustability</h3>
+        <p>The model has six directed links between four regions, each gain set on its own, with forward and backward gains separate. The spectra come from the linearised model, so nonlinearity is not what the physics has to supply.</p>
+      </div>
+      <div>
+        <h3>One shared medium does not fit this model</h3>
+        <p>A single quantity shared by all elements, such as one pressure chamber, couples every pair equally and in both directions. It cannot hold a sparse, directed four-node graph. It does compute a weighted sum, which is what the 26-to-8 mode projection in stage 01 is, one sum per mode.</p>
+      </div>
+      <div>
+        <h3>Diagnosis is a weak end result</h3>
+        <p>The DCM features scored below the demographic baseline, and adding them to it did not help. Reproducing the per-recording fit against the archived SPM25 output is the better-defined target.</p>
+      </div>
+    </div>
   </section>
 
   <section>
@@ -230,13 +296,13 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       ev: "How hard you drive, how large the system is and how quiet the sensor is all trade against each other. Fix one and the others move." },
     { id: "cap", name: "Compute capacity", joint: true,
       rule: "The physics can only replace compute it has the capacity to do.",
-      ev: "The medium and its structure set how many independent states exist, how long they persist and whether they mix nonlinearly. What they lack, the elements must add, or the software takes the work back." },
+      ev: "The medium and its structure set how many states exist, which of them are linked and in which direction, and what can be adjusted. What they lack, the elements must add, or the software takes the work back." },
     { id: "side", name: "Side effects", joint: false,
       rule: "Each medium brings its own hazards and interference.",
       ev: "Some media need containment, some need shielding, and none may disturb the EEG pickup once the input is live." },
     { id: "proof", name: "Proof", joint: true,
       rule: "Every method needs an off switch and a baseline.",
-      ev: "Switching the coupling off while everything else keeps running shows the physics did the work. A plain digital version of the same job sets the bar." }
+      ev: "Switching the coupling off while everything else keeps running shows the physics did the work. The archived digital result for the same recordings sets the bar." }
   ];
 
   var LAYERS = [
@@ -249,24 +315,116 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   ];
   var ROWY = [70, 210, 350, 490, 630, 770];
 
-  // id, layer, column (1-4), side, name, hint on the node, question, options, example from the pressure-box proposal
+  // id, layer, column (1-4), side, name, hint on the node, question, options,
+  // pressure-box candidate, facts from the Paper 2 methods summary, reading of those facts
   var NODES = [
-    ["app", 0, 1, "fx", "Application", "EEG · FIXED", "Fixed. The system processes EEG.", "", "Recorded, de-identified EEG first; live later."],
-    ["out", 0, 3, "v", "End result", "label, feature, event", "What the system outputs, and for whom.", "class label, feature stream, event flag", "Not specified."],
-    ["disp", 0, 4, "pv", "Compute to replace", "which digital stage", "Which digital stage the physics takes over.", "channel mixing, filtering, nonlinear feature expansion", "Not specified. Compared against a digital weighted sum."],
-    ["sig", 1, 1, "v", "Signal range", "band, amplitude, timing", "Which part of the EEG is kept and how it is scaled in time.", "frequency band, amplitude range, real-time or time-stretched playback", "0.5–50 Hz, ±50 µV, played at 1×."],
-    ["req", 1, 3, "v", "Required dynamics", "state, memory, nonlinear", "What the physics must do, stated without naming a medium.", "number of independent states, memory length, nonlinearity", "Not specified."],
-    ["med", 2, 2, "p", "Coupling medium", "air, field, mechanical…", "The physical quantity that couples the elements.", "air pressure, EM field, mechanical linkage, acoustic cavity, liquid", "Sealed air pressure."],
-    ["topo", 2, 3, "p", "Coupling structure", "shared, local, modal", "How the elements are connected through the medium.", "one shared state, nearest neighbours, spatial modes", "One shared scalar: every node to every node."],
-    ["house", 3, 1, "p", "Scale and housing", "size, count, containment", "Physical size, element count and what contains the medium.", "volume, element size and count, containment, shielding", "0.50 L rigid chamber, two 40 mm pistons."],
-    ["drive", 3, 2, "pv", "Input drive", "encoding, actuator", "How the EEG signal is pushed into the medium.", "scaling and encoding, actuator type", "±50 µV mapped to ±0.25 mm on a voice coil."],
-    ["elem", 3, 3, "pv", "Element behaviour", "passive, sprung, active", "How each element responds to the medium.", "rigidly driven, passive spring, actively controlled", "Position-held input node; sprung or impedance-controlled responder."],
-    ["sens", 4, 2, "p", "Sensors", "type, noise floor", "Sensor type, noise floor and sampling.", "by quantity: pressure, position, force, field", "Differential pressure sensor, ≤2 Pa RMS, ≥1 kS/s."],
-    ["taps", 4, 3, "p", "Readout points", "what is read, where", "Which physical states are read out, and where.", "medium state, element positions, forces", "Chamber pressure, node positions, receiver force."],
-    ["proof", 5, 2, "pv", "Validation", "controls, baseline", "The evidence that the physics did the work.", "coupling-off control, digital baseline, pass criteria", "Vented-chamber run and a digital weighted-sum twin."],
-    ["read", 5, 3, "v", "Digital readout", "what software remains", "The small digital step that remains after the physics.", "linear readout, small classifier", "Linear classifier on pressure time features."]
+    ["app", 0, 1, "fx", "Application", "EEG · FIXED",
+      "Fixed. The system processes EEG.", "",
+      "Recorded, de-identified EEG first; live later.",
+      ["Resting-state EEG from the TDBRAIN dataset: 610 recordings (318 eyes closed, 292 eyes open) from 323 people (158 healthy controls, 165 with major depressive disorder).",
+       "26 channels, average-referenced, filtered to 1–48 Hz, resampled to 125 Hz and cut into 4 s epochs of 500 samples.",
+       "Analysed in SPM25 with spectral dynamic causal modelling (DCM) and parametric empirical Bayes (PEB)."],
+      "All input is recorded, so it can be replayed at any speed, and interference with a live EEG pickup does not arise yet."],
+    ["out", 0, 3, "v", "End result", "spectra, gains, diagnosis",
+      "Which output of the EEG pipeline the physical system has to deliver.",
+      "cross-spectra per recording (stage 01); coupling gains per recording (stage 02); group contrast (stage 03); diagnosis score (stage 04)",
+      "Not specified. The proposal mentions only a linear classifier.",
+      ["Stage 01 gives a complex cross-spectral density per recording: 42 frequencies × 8 modes × 8 modes.",
+       "Stage 02 gives a posterior mean, covariance and free energy per recording. Twelve coupling log-gains are carried forward.",
+       "Stage 03 gives the adjusted depression-minus-control contrast on those 12 gains. One link, the A{2} connection 4 → 3, differs by +0.338 (approximate 95% interval 0.191 to 0.484).",
+       "Stage 04 gives a held-out diagnosis score: AUC 0.584 from the DCM means, against 0.638 from demographics and recording composition alone."],
+      "Diagnosis prediction is a weak target, because the DCM features did not beat the baseline. Reproducing the per-recording DCM fit is the better-defined result."],
+    ["disp", 0, 4, "pv", "Compute to replace", "which pipeline stage",
+      "Which stage of the EEG pipeline the physics takes over.",
+      "mode projection (inside stage 01); spectral estimation (stage 01); DCM forward model (inside stage 02); DCM inversion (stage 02)",
+      "Not specified. Compared against a digital weighted sum.",
+      ["Stage 01 projects 26 channels onto 8 modes, fits an order-8 autoregressive model per window and forms the cross-spectral density at 42 integer frequencies.",
+       "Stage 02 linearises a 32-state model, predicts the cross-spectra through T(f) = C(i2πf·I − J)⁻¹B, and adjusts parameters by variational Laplace until the prediction matches the observation. One fit per recording.",
+       "Stages 03 and 04 run PEB, model reduction and nested cross-validation on 12 parameters per participant."],
+      "Stage 02 is the iterative one, and its forward model is the frequency response of a linear dynamical system, which is what a driven physical network produces. Stages 03 and 04 work on 12 numbers per person and are not worth moving."],
+    ["sig", 1, 1, "v", "Signal range", "band, amplitude, timing",
+      "Which part of the EEG is kept and how it is scaled in time.",
+      "frequency band, amplitude range, real-time or time-stretched playback",
+      "0.5–50 Hz, ±50 µV, played at 1×.",
+      ["Filtered to 1–48 Hz. The model is fitted on 42 integer frequencies from 4 to 45 Hz.",
+       "Sampled at 125 Hz in 4 s epochs. The eyes-closed example keeps 26 epochs.",
+       "An epoch is rejected above 1000 µV peak-to-peak or above a 50 µV jump between adjacent samples.",
+       "The 26 channels are reduced to 8 sensor modes before any spectral step."],
+      "The band to carry is 4–45 Hz at 1 Hz resolution, on 8 signals rather than 26. Epochs up to 1000 µV peak-to-peak pass screening, so a ±50 µV full scale would clip some retained data."],
+    ["req", 1, 3, "v", "Required dynamics", "states, links, delays",
+      "What the physics must do, stated without naming a medium.",
+      "number of states, which links exist and in which direction, delays, what must be adjustable",
+      "Not specified.",
+      ["Four regions, each a canonical microcircuit with four populations and eight states: 32 states in all.",
+       "The model is linearised at its steady state before the spectra are computed.",
+       "Directed links follow a fixed mask (H1): forward 1 → 4, 2 → 4 and 4 → 3, backward in the reverse directions. Six links with two gain classes each give 12 log-gains.",
+       "A delay operator acts on the linearised dynamics. Eight sensor modes are read out. The example posterior covers 179 parameters."],
+      "If the forward model is the stage replaced, the requirement is a linear 32-state network with six separately adjustable directed links and eight outputs. Nonlinearity is not required. Direction and adjustability are."],
+    ["med", 2, 2, "p", "Coupling medium", "air, field, mechanical…",
+      "The physical quantity that couples the elements.",
+      "air pressure, EM field, mechanical linkage, acoustic cavity, liquid",
+      "Sealed air pressure.",
+      ["Nothing in the pipeline names a medium. It asks for 4–45 Hz and for links between four regions that can be set one by one."],
+      "A medium that every element shares as one quantity couples every pair equally. This model needs each of six links set on its own."],
+    ["topo", 2, 3, "p", "Coupling structure", "shared, pairwise, directed",
+      "How the elements are connected through the medium.",
+      "one shared state, nearest neighbours, pairwise links on a fixed mask, directed links",
+      "One shared scalar: every node to every node.",
+      ["The H1 model has four nodes: 1 occipital, 2 auditory / insula, 3 medial temporal, 4 precuneus / posterior cingulate.",
+       "Forward links are 1 → 4, 2 → 4 and 4 → 3. Backward links run the other way. Node 4 is the hub.",
+       "Forward and backward gains on the same pair are separate parameters, and the mask fixes which links exist at all."],
+      "The structure has to be sparse and directed. A passive link acts equally in both directions, so separate forward and backward gains need one-way or active elements."],
+    ["house", 3, 1, "p", "Scale and housing", "size, count, containment",
+      "Physical size, element count and what contains the medium.",
+      "volume, element size and count, containment, shielding",
+      "0.50 L rigid chamber, two 40 mm pistons.",
+      ["Four regions, 16 populations, 32 states and 8 outputs."],
+      "The element count depends on how finely the model is copied: 4 elements if a region is one unit, 16 if each population is."],
+    ["drive", 3, 2, "pv", "Input drive", "signal, scaling, actuator",
+      "What signal is pushed into the medium, and how.",
+      "the EEG modes themselves or a broadband drive with a shaped spectrum; scaling; actuator type",
+      "±50 µV mapped to ±0.25 mm on a voice coil.",
+      ["In stage 01 the input is the EEG itself, projected onto 8 modes.",
+       "In stage 02 the model is driven by neural innovations with their own spectrum, and sensor noise is added at the output. The EEG enters only as the cross-spectra to be matched."],
+      "Which signal is driven depends on the stage replaced. For the forward model it is a noise drive into each region, not the EEG waveform."],
+    ["elem", 3, 3, "pv", "Element behaviour", "passive, resonant, active",
+      "How each element responds to the medium.",
+      "rigidly driven, passive resonator, actively controlled",
+      "Position-held input node; sprung or impedance-controlled responder.",
+      ["Each region holds spiny stellate, superficial pyramidal, deep pyramidal and inhibitory interneuron populations, eight states together.",
+       "The regional dynamics are used in linearised form."],
+      "An element has to behave as a small linear resonant circuit with settable gains. Where a gain is set by a controller, that controller is compute that stays digital."],
+    ["sens", 4, 2, "p", "Sensors", "type, noise floor, phase",
+      "Sensor type, noise floor and sampling.",
+      "by quantity: pressure, position, force, field",
+      "Differential pressure sensor, ≤2 Pa RMS, ≥1 kS/s.",
+      ["The cross-spectra are complex, so the phase between outputs is part of the data.",
+       "The fitted band is 4–45 Hz in 1 Hz steps."],
+      "Sensors need matched phase across eight channels, and a record long enough for 1 Hz resolution at the chosen playback speed."],
+    ["taps", 4, 3, "p", "Readout points", "what is read, where",
+      "Which physical states are read out, and where.",
+      "medium state, element positions, forces, link settings",
+      "Chamber pressure, node positions, receiver force.",
+      ["The fit compares eight sensor-mode outputs with the observed cross-spectra, as complex values at each of 42 frequencies.",
+       "The outputs are a fixed linear mix of the 32 states."],
+      "All eight outputs have to be read at once with their relative phase kept. If the result is the set of fitted gains, the settings of the six links are read out too."],
+    ["proof", 5, 2, "pv", "Validation", "controls, baseline",
+      "The evidence that the physics did the work.",
+      "coupling-off control, archived digital result, pass criteria",
+      "Vented-chamber run and a digital weighted-sum twin.",
+      ["The SPM25 fits are archived: posterior mean, covariance and free energy per recording, with fitted cross-spectra and residuals.",
+       "Group result to reproduce: the A{2} link 4 → 3 at +0.338 (0.191 to 0.484).",
+       "The paper states that failed recovery limits mechanistic interpretation and that the prediction result is exploratory."],
+      "The baseline is concrete. The physical result should match the archived fitted cross-spectra and the 12 gains per recording."],
+    ["read", 5, 3, "v", "Digital readout", "what software remains",
+      "The digital work that remains after the physics.",
+      "linear readout, the fitting loop, group statistics",
+      "Linear classifier on pressure time features.",
+      ["Stage 03 pools 12 gains per recording into participant posteriors, then fits a 323 × 7 group design with model reduction and averaging.",
+       "Stage 04 is ridge logistic regression in nested cross-validation: five outer folds repeated ten times, five inner folds repeated three times."],
+      "Stages 03 and 04 stay digital. If the physics provides only the forward model, the loop that adjusts the gains stays digital too."]
   ].map(function (a) {
-    return { id: a[0], layer: a[1], x: COLS[a[2] - 1], y: ROWY[a[1]], side: a[3], name: a[4], short: a[5], q: a[6], opts: a[7], ex: a[8] };
+    return { id: a[0], layer: a[1], x: COLS[a[2] - 1], y: ROWY[a[1]], side: a[3], name: a[4], short: a[5], q: a[6], opts: a[7], ex: a[8], p2: a[9], imp: a[10] };
   });
   var N = {};
   NODES.forEach(function (n) { N[n.id] = n; });
@@ -284,11 +442,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     { f: "house", t: "sens", bus: "level", label: "signal size vs noise", full: "signal size against the sensor noise floor", so: 20, to: -20 },
     { f: "taps", t: "sens", bus: "level", label: "quantity", full: "quantity and range to measure" },
 
-    { f: "out", t: "req", bus: "cap", label: "what to separate", full: "what the output must be able to separate", to: -10, lt: 0.7 },
+    { f: "out", t: "req", bus: "cap", label: "output to reproduce", full: "the pipeline output that has to be reproduced", to: -10, lt: 0.7 },
     { f: "disp", t: "req", bus: "cap", label: "work to take over", full: "the work the physics has to take over", so: -20, to: 20, lt: 0.3 },
-    { f: "req", t: "med", bus: "cap", label: "states, memory, nonlinearity", full: "states, memory and nonlinearity needed", to: 25, lt: 0.3 },
+    { f: "req", t: "med", bus: "cap", label: "states, directed links, delays", full: "states, directed links and delays needed", to: 25, lt: 0.3 },
     { f: "med", t: "topo", bus: "cap", label: "structure", full: "the coupling structure the medium allows" },
-    { f: "topo", t: "elem", bus: "cap", label: "what elements must add", full: "the memory and nonlinearity the medium and structure lack" },
+    { f: "topo", t: "elem", bus: "cap", label: "what elements must add", full: "the dynamics, direction and adjustability the medium and structure lack" },
     { f: "elem", t: "taps", bus: "cap", label: "states worth reading" },
     { f: "taps", t: "read", bus: "cap", label: "features available" },
     { f: "topo", t: "disp", bus: "cap", fb: true, label: "capacity reached caps the claim", full: "the capacity the physics reaches caps what compute can be replaced",
@@ -300,7 +458,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     { f: "house", t: "proof", bus: "proof", label: "the off switch", full: "how the coupling is switched off",
       d: "M230,513 V653 C230,700 424,700 424,747", lx: 327, ly: 700 },
-    { f: "disp", t: "proof", bus: "proof", label: "baseline to beat",
+    { f: "disp", t: "proof", bus: "proof", label: "baseline to beat", full: "the archived digital result to match",
       d: "M892,47 V42 Q892,20 914,20 H985 Q1007,20 1007,42 V800 Q1007,822 985,822 H506 Q484,822 484,800 V793", lx: 746, ly: 822 },
     { f: "read", t: "proof", bus: "proof", label: "result", full: "the result to compare against the baseline" }
   ];
@@ -446,6 +604,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       var ins = EDGES.filter(function (e) { return e.t === n.id; }), outs = EDGES.filter(function (e) { return e.f === n.id; });
       h = "<h3>" + esc(n.name) + "<small>" + LAYERS[n.layer].code + " " + esc(LAYERS[n.layer].name) + " · " + SIDE_NAME[n.side] + "</small></h3>" +
         "<p class=\"pick\"><b>" + esc(n.q) + "</b>" + (n.opts ? " Options: " + esc(n.opts) + "." : "") + "</p>" +
+        "<div><h4>From the EEG pipeline</h4><ul class=\"facts\">" + n.p2.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ul></div>" +
+        "<p class=\"pick\"><b>Reading:</b> " + esc(n.imp) + "</p>" +
         "<p class=\"pick\">One candidate, the pressure-box proposal: " + esc(n.ex) + "</p>" +
         "<div class=\"cols\"><div><h4>Constrained by (" + ins.length + ")</h4><ul>" +
         (ins.map(function (e) { return edgeLi(e, esc(N[e.f].name)); }).join("") || "<li style=\"--c:transparent\"><span>Nothing. This is a starting point.</span></li>") +
