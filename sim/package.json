@@ -1,0 +1,36 @@
+{
+  "name": "stick-machine-sim",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "3D simulation prototype of a stick-coupled machine that plays a DCM table",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run lint && npm run test",
+    "lab": "tsx src/experiment/cli.ts",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "fft.js": "^4.0.4",
+    "ml-matrix": "^6.15.1",
+    "three": "^0.187.0",
+    "tweakpane": "^4.0.5",
+    "uplot": "^1.6.32"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.187.0",
+    "eslint": "^10.17.0",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
