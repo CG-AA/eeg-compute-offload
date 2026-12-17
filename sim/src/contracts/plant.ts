@@ -8,6 +8,7 @@ export interface KnobSpec {
   /** Prior mean and variance in log units (SPM: 0 and 1/16 for extrinsic gains). */
   readonly priorMean: number;
   readonly priorVar: number;
+  /** Bounds for the fit and for sliders only. setKnobs accepts values outside them without clamping. */
   readonly min: number;
   readonly max: number;
 }
@@ -23,6 +24,7 @@ export interface Plant {
   /** Number of output modes M. */
   readonly outputs: number;
   getKnobs(): Float64Array;
+  /** Values are used as given, never clamped. A value of -32 switches that link off (as SPM's masked entries). */
   setKnobs(values: ArrayLike<number>): void;
   /** Cross-spectra [F, M, M] at model frequencies. Async: a measured rig runs a time simulation. */
   csd(freqs: ArrayLike<number>): Promise<Csd>;

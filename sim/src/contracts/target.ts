@@ -37,7 +37,10 @@ export interface DcmTable {
   readonly a: [number, number][];
   /** Common channel noise: [log amplitude, log exponent]. */
   readonly b: [number, number];
-  /** Channel-specific noise per output mode: [log amplitude, log exponent]. */
+  /**
+   * Channel-specific noise per output mode: [log amplitude, log exponent].
+   * Only c[0][1] is used as the exponent for every mode, as SPM does (spm_csd_mtf_gu.m).
+   */
   readonly c: [number, number][];
   /** State contribution weights per region [8] (SPM's J; default sp voltage only). */
   readonly J: number[][];
@@ -86,6 +89,12 @@ export interface RequiredDynamics {
   /** Lead field [mode][region], applied digitally after sensing. */
   readonly leadfield: number[][];
   readonly knobs: readonly KnobSpec[];
+  /**
+   * Knob values of the table these dynamics were built from, same order as `knobs`.
+   * Informative only: a plant compiled from these dynamics still starts at each knob's priorMean,
+   * and the caller sets the table's values with setKnobs.
+   */
+  readonly knobValues?: readonly number[];
   readonly delayModel: Exclude<DelayModel, "spm">;
   /** Spectra in model units at model frequencies (Hz), two-sided per Hz. */
   readonly spectra: SpectralModel;

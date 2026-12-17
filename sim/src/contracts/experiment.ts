@@ -14,6 +14,13 @@ export interface RigConfig {
   estimator: "welch" | "mar";
   marOrder: number;
   seed: number;
+  /**
+   * "noise" (default): random drive on all regions at once, Welch or MAR estimate.
+   * "multisine": a known periodic drive, one region at a time; the cross-spectrum is built from the
+   * measured transfer, and `estimator` and `marOrder` are ignored. A fit with a measured rig in the
+   * loop needs this mode: a random-drive estimate is far too noisy for the gains.
+   */
+  drive?: "noise" | "multisine";
 }
 
 export interface FitOptions {
@@ -59,7 +66,17 @@ export interface Report {
   readonly pass: boolean | null;
   readonly metrics: readonly Metric[];
   /** Named series for plotting: x, and one or more y. */
-  readonly series: readonly { id: string; label: string; x: number[]; y: number[] }[];
+  readonly series: readonly {
+    id: string;
+    label: string;
+    x: number[];
+    y: number[];
+    /** Series with the same `plot` id are drawn in one chart. */
+    plot?: string;
+    xLabel?: string;
+    yLabel?: string;
+    yScale?: "linear" | "log";
+  }[];
   readonly notes: readonly string[];
   readonly seconds: number;
 }

@@ -12,7 +12,7 @@ The repo plans how to move the heavy EEG step (stage 02 of the Paper 2 pipeline,
 ## 2. What the spike settled (read `oracle/spike/RESULTS.md`)
 
 - With delays off, a machine built element by element equals the linearised SPM canonical microcircuit to 4.6e-10.
-- SPM's delay operator (`spm_dcm_delay`) is a dense matrix operator: 217 position and 216 velocity couplings where the link pattern has 52. No sparse machine realises it. A machine with lagging followers is 18% away from it.
+- SPM's delay operator (`spm_dcm_delay`) is a dense matrix operator: 217 position and 216 velocity couplings where the link pattern has 52. No sparse machine realises it. Under the frozen `lag` model (self terms instant) the machine is **38% away from it** (0.379; lag against pure delays is 0.021). The spike's 18% was for a machine with lighter dampers that imitate SPM's 1 ms delay on each population's own term; that variant is kept as a diagnostic in the reference only.
 - Fitted gains do not carry between delay treatments.
 - **[owner, D1 = a]** The machine is judged against **its own physical delay model**: a first-order lag `1/(1 + s d)` on each directed link (1 ms intrinsic, 8 ms extrinsic), self terms instant. This is delay model `"lag"` and it is the default everywhere. `"none"` is a switch. `"pure"` (true delay per link) and `"spm"` (SPM's operator) exist in the reference only, to show the gap as a number. Consequence, to be stated wherever results are shown: **results are not comparable with the paper's archived SPM gains without refitting the recordings under the lag model.**
 - A 5% mismatch between the machine and the model used to interpret it moves fitted gains by about 0.5 log units. Accuracy targets are therefore sub-percent.
@@ -93,9 +93,9 @@ Thresholds come from the spike. Changing one needs the owner.
 **Experiment**
 - E1. Measured CSD converges to the analytic one as the record grows (error falls with the square root of the number of averages; slope checked).
 - E2. **Fit parity**, noise-free, signal-dominated, data from the `lag` reference: fitting with the idealised machine in the loop recovers the knobs within 0.01 of what fitting with the reference in the loop recovers.
-- E3. **Planted difference**: two tables differing by +0.338 on A{2} 4->3. With the realistic default machine in the loop, the recovered difference is within 0.338 +- 0.05; with 1% stiffness scatter, within +- 0.12 over 8 seeds.
-- E4. Controls that must fail, with numbers reported: passive links (isolation 0), and fitting `spm`-generated data with the machine (the spike got +0.07 for the planted +0.338).
-- E5. Coupling-off control: with all followers off, off-diagonal coherence between regions falls below 0.05.
+- E3. **Planted difference**: two tables differing by +0.338 on A{2} 4->3. (a) With the realistic default machine in the loop, uncalibrated, the recovered difference is within 0.338 +- 0.05. (b) With 1% stiffness scatter, within +- 0.12 over 8 seeds, judged on a machine calibrated once against the digital reference at a table that differs from every target's truth; the uncalibrated result for the same seeds is reported beside it (planning measured it at 0.13 to 0.19, a narrow miss). Whether (b) is judged calibrated or uncalibrated is owner card D2; this text is the working assumption. "1% stiffness scatter" means `tolerance = { diameterPct: 0.25, massPct: 0, damperPct: 1 }` with ONE diameter draw per unit (all its suspension rods) and one per link stick, as in the spike's probe.
+- E4. Controls that must fail, with numbers reported: passive links (isolation 0), and fitting `spm`-generated data with the machine (the spike got +0.07 for the planted +0.338 with trimmed dampers; under the frozen lag model planning expects a value near 0; either way it must miss).
+- E5. Coupling control: with all extrinsic gains at +2 the largest coherence between regions is at least 0.2; with the extrinsic followers switched off (knobs at -32) it is at most 0.05. (At prior gains the regions are already nearly incoherent, 0.015, so the original wording would have passed trivially.)
 - E6. Identifiability is reported (singular values of the sensitivity of the CSD to the knobs).
 
 **Viewer**
@@ -106,5 +106,9 @@ Thresholds come from the spike. Changing one needs the owner.
 ## 9. Team and process **[owner]**
 
 - Planning workflow: one planner per category (Fable, high effort) writes `docs/plans/<category>.md`; two cross-checkers (Opus, high effort).
-- Build workflow (Opus, high effort): per review unit, a test author writes locked acceptance tests into `tests/acceptance/<unit>/` first; implementers work in parallel on disjoint files; an integrator makes the unit pass; reviewers report; a fixer fixes blocking findings; a gate agent re-checks and commits the unit's paths. A unit starts when the units it needs have passed their gate.
+- Build workflow (Opus, high effort): per review unit, a test author writes locked acceptance tests into `tests/acceptance/<unit>/` first; implementers work in parallel on disjoint files; an integrator makes the unit pass; reviewers report; a fixer fixes blocking findings; a gate agent re-checks and commits the unit's paths.
+- Scheduling is per work package: a package starts when the packages listed in its `after` are done and the review units in its `needs` have passed their gate. Gates stay per review unit.
+- **Scoped checks.** Units run in parallel and locked tests are red until their unit is built, so a unit's definition of done and its gate use only: `npx tsc --noEmit` filtered to the unit's own paths (no line starting with `src/<dir>/` or `tests/acceptance/<unit>/`), `npx eslint` on those paths, and `npx vitest run` on those paths. Whole-repo `npm run check` runs once, at the end. Tests that take more than about 20 s are named `*.slow.test.ts` and run only when `SIM_SLOW=1` (use `describe.skipIf(!process.env.SIM_SLOW)`); a unit's own gate and the final acceptance run set it.
+- **Locked tests.** Only a programming error in a locked test (wrong import, wrong call, contradiction with the plan or contract) may be corrected, only by the fixer, only after a reviewer has approved that exact correction, and it is listed in the unit's report. A tolerance, threshold or assertion is never loosened or removed that way.
+- `docs/plans/ADDENDUM.md` holds the amendments made after the cross-check. Where it and a plan disagree, the addendum wins.
 - Git: branch `sim-prototype`, one commit per review unit when it passes its gate, nothing pushed.
