@@ -70,7 +70,7 @@ E5. `harmonic`, `modes` and stick resonances: the analytic plant keeps stick mod
 
 F1. **Truth must not reach the fit through calibration** (experiment 4.9, D10). Add rule 7 to D10: a calibration reference table must differ from every target's truth table. Define in `scenarios/lab.ts` the helper `lagTargets(seed) = plantedTargets(stdTable(), truthVector(seed + 100))` and use it in `rig-in-the-loop`, `isolation-sweep`, `follower-bandwidth-sweep` and `record-length-sweep`. E3 part (a) stays judged uncalibrated on prior means; its calibrated companion number uses `truthVector(seed)` targets. E3 part (b) builds its targets from `truthVector(s)` tables, not from the table the calibration used. Add a unit test that the knob vector at which the calibration reference is taken differs from each target's base.
 
-F2. **E3 (b)** is judged on the calibrated machine and the uncalibrated result for the same 8 seeds is reported beside it, as planned. This is a working assumption pending owner card D2; keep the judged/reported choice in one constant so it can be flipped.
+F2. **E3 (b)** is judged on the calibrated machine and the uncalibrated result for the same 8 seeds is reported beside it, as planned. The owner settled this on 2026-12-17 (card D2); still keep the judged/reported choice in one constant so it can be flipped.
 
 F3. **Scatter definition**: `SCATTER_1PCT = { diameterPct: 0.25, massPct: 0, damperPct: 1 }`, with the machine drawing per unit (E1 above). Also report the effective per-unit stiffness scatter as metric `e3b.unit-stiffness-scatter`.
 
