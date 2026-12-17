@@ -6,3 +6,4 @@ playwright-report
 *.tsbuildinfo
 oracle/.venv
 __pycache__
+lab-reports/
