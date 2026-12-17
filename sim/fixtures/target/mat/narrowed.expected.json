@@ -1,0 +1,1 @@
+{"x":{"dims":[2,3],"class":"double","logical":false,"values":[[1,2,3],[4,5,6]]},"y":{"dims":[1,2],"class":"double","logical":false,"values":[-300,7]},"z":{"dims":[1,2],"class":"double","logical":false,"values":[1,-2],"imag":[0.5,0.25]},"s":{"dims":[1,3],"class":"char","rows":["CMC"]},"t":{"dims":[1,3],"class":"uint8","logical":true,"values":[1,0,1]}}

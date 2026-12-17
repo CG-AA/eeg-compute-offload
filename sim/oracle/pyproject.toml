@@ -1,0 +1,14 @@
+[project]
+name = "dcm-oracle"
+version = "1.0.0"
+description = "Independent numpy oracle for the target category: linearised SPM canonical microcircuit, four delay models, spectra, golden fixtures."
+requires-python = ">=3.11"
+dependencies = ["numpy>=2.0"]
+
+[project.optional-dependencies]
+# Only needed to write the synthetic DCM .mat fixtures (scipy.io.savemat).
+mat = ["scipy>=1.11"]
+
+[tool.uv]
+# A plain module tree run with `python -m dcm_oracle.<tool>` from this folder; nothing is built.
+package = false
