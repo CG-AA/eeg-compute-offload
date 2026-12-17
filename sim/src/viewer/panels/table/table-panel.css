@@ -1,0 +1,72 @@
+/* Table panel. Colours and fonts from theme/tokens.css only. */
+.sm-tp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-gap);
+  min-width: 0;
+}
+.sm-tp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm-gap) calc(var(--sm-gap) * 3);
+}
+.sm-tp-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.sm-tp-seed-l {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--sm-text-dim);
+}
+.sm-tp-seed {
+  width: 5.5em;
+  padding: 3px 5px;
+  font: 13px/1.3 var(--sm-font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--sm-text);
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+}
+.sm-tp-file {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--sm-text-dim);
+}
+.sm-tp-file-input {
+  max-width: 15rem;
+  font: 12px var(--sm-font-ui);
+  color: var(--sm-text);
+}
+.sm-tp-message {
+  margin: 0;
+  font-size: 13px;
+}
+.sm-tp-message:empty {
+  display: none;
+}
+.sm-tp-message[data-kind="error"] {
+  color: var(--sm-fail);
+}
+.sm-tp-message[data-kind="ok"] {
+  color: var(--sm-ok);
+}
+.sm-tp-summary {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--sm-text-dim);
+  max-width: 100ch;
+}
+.sm-tp-editor {
+  max-width: 100%;
+  overflow-x: auto;
+}

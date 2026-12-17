@@ -1,0 +1,30 @@
+/*
+ * Design tokens of the viewer (docs/plans/viewer.md 3.7). Names are fixed by the plan; values are ours.
+ * Direction: a drafting table. Cool paper grey, white sheets, steel ink, one blueprint blue for action.
+ * Every text pair below clears 4.5:1 (ink on bg 13.6, dim on bg 5.3, accent on surface 5.8, note 10.1).
+ */
+:root {
+  --sm-bg: #e8ecef;
+  --sm-surface: #ffffff;
+  --sm-surface-2: #f3f5f7;
+  --sm-border: #c5cdd4;
+  --sm-text: #1a2229;
+  --sm-text-dim: #55616c;
+  --sm-accent: #1b64be;
+  --sm-ok: #006c10;
+  --sm-warn: #8a5300;
+  --sm-fail: #b42d2e;
+  --sm-note-bg: #fff3cf;
+  --sm-note-text: #4d3800;
+  --sm-font-ui: "IBM Plex Sans", "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --sm-font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --sm-radius: 3px;
+  --sm-gap: 8px;
+}
+
+.sm-help {
+  margin: 2px 0 6px;
+  font: 12px/1.4 var(--sm-font-ui);
+  color: var(--sm-text-dim);
+  max-width: 72ch;
+}

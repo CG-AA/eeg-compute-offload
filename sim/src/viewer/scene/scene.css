@@ -1,0 +1,150 @@
+/* 3D view and legend. Colours and fonts come from theme/tokens.css. */
+
+/* ------------------------------------------------------------------ scene */
+
+.sm-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  overflow: hidden;
+  background: #e9edf0;
+}
+.sm-scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+.sm-scene canvas:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--sm-accent);
+}
+.sm-scene-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.sm-scene-label {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 1px 5px;
+  font: 600 12px/1.3 var(--sm-font-ui);
+  color: var(--sm-text);
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+  white-space: nowrap;
+}
+.sm-scene-foot {
+  position: absolute;
+  right: var(--sm-gap);
+  bottom: var(--sm-gap);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  pointer-events: none;
+}
+.sm-scalebar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font: 12px/1.2 var(--sm-font-mono);
+  color: var(--sm-text);
+}
+.sm-scalebar-bar {
+  height: 6px;
+  border: 1.5px solid var(--sm-text);
+  border-top: none;
+  margin-top: 2px;
+}
+.sm-motion-note {
+  font: 12px/1.3 var(--sm-font-ui);
+  color: var(--sm-text-dim);
+  background: rgba(255, 255, 255, 0.78);
+  padding: 1px 5px;
+  border-radius: var(--sm-radius);
+  max-width: 46ch;
+  text-align: right;
+}
+.sm-scene-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  font: 13px/1.4 var(--sm-font-ui);
+  color: var(--sm-text-dim);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ legend */
+
+.sm-legend {
+  font: 12px/1.35 var(--sm-font-ui);
+  color: var(--sm-text);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+  padding: 6px 8px;
+  max-width: 260px;
+}
+.sm-legend-title {
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+.sm-legend-groups {
+  display: grid;
+  gap: 4px;
+}
+.sm-legend-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.sm-legend-group-name {
+  flex-basis: 100%;
+  color: var(--sm-text-dim);
+}
+.sm-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.sm-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(26, 34, 41, 0.25);
+}
+.sm-swatch-line {
+  width: 16px;
+  height: 0;
+  border-top: 2px solid currentColor;
+  border-radius: 0;
+  box-shadow: none;
+}
+.sm-swatch-line.dashed {
+  border-top-style: dashed;
+}
+.sm-legend-bar {
+  height: 10px;
+  border-radius: 2px;
+  margin: 4px 0 2px;
+  box-shadow: inset 0 0 0 1px rgba(26, 34, 41, 0.2);
+}
+.sm-legend-range {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--sm-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.sm-legend-extra {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+  color: var(--sm-text-dim);
+}

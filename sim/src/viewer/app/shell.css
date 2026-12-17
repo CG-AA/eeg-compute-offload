@@ -1,0 +1,608 @@
+/*
+ * App shell (docs/plans/viewer.md 3.8 and 3.10). Colours and fonts only through the --sm-* tokens of
+ * theme/tokens.css. Direction: a drawing sheet. The header is the title block; the delay note is the one
+ * loud thing on the page, set like a revision note with a heavy rule, because it qualifies every number shown.
+ */
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--sm-bg);
+  color: var(--sm-text);
+  font: 14px/1.45 var(--sm-font-ui);
+}
+
+.sm-app {
+  --sm-shell-controls: 340px;
+  /* at 1440 x 900 this leaves about 400 px of panel content: one spectra plot with its legend fits */
+  --sm-shell-dock: clamp(240px, 48%, 560px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--sm-shell-controls);
+  grid-template-rows: auto minmax(0, 1fr) 6px var(--sm-shell-dock);
+  grid-template-areas:
+    "head head"
+    "scene controls"
+    "grip controls"
+    "dock controls";
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.sm-app *,
+.sm-app *::before,
+.sm-app *::after {
+  box-sizing: border-box;
+}
+.sm-app :focus-visible {
+  outline: 2px solid var(--sm-accent);
+  outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------------ header (title block) */
+
+.sm-head {
+  grid-area: head;
+  position: relative;
+  z-index: 3;
+  background: var(--sm-surface);
+  border-bottom: 1px solid var(--sm-border);
+}
+.sm-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  min-height: 48px;
+  padding: 0 calc(var(--sm-gap) * 1.5);
+  column-gap: calc(var(--sm-gap) * 2);
+}
+.sm-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sm-gap);
+  margin: 0;
+  font: 600 16px/1.2 var(--sm-font-ui);
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+.sm-chip {
+  display: inline-block;
+  padding: 1px 7px;
+  font: 500 12px/1.5 var(--sm-font-ui);
+  color: var(--sm-text-dim);
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+  background: var(--sm-surface-2);
+}
+.sm-chip[data-kind="mock"] {
+  color: var(--sm-warn);
+  border-color: currentColor;
+}
+.sm-kpis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sm-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 4px calc(var(--sm-gap) * 1.5);
+  border-left: 1px solid var(--sm-border);
+  min-width: 0;
+}
+.sm-kpi-label {
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--sm-text-dim);
+}
+.sm-kpi-value {
+  font: 600 14px/1.3 var(--sm-font-ui);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+button.sm-kpi {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  cursor: pointer;
+}
+button.sm-kpi:hover .sm-kpi-value {
+  text-decoration: underline;
+}
+.sm-kpi[data-state="fail"] .sm-kpi-value {
+  color: var(--sm-fail);
+}
+.sm-kpi[data-state="ok"] .sm-kpi-value {
+  color: var(--sm-ok);
+}
+.sm-status {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--sm-text-dim);
+  max-width: 42ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sm-status::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sm-ok);
+}
+.sm-status[data-state="busy"]::before {
+  background: var(--sm-accent);
+}
+.sm-status[data-state="error"] {
+  color: var(--sm-fail);
+}
+.sm-status[data-state="error"]::before {
+  background: var(--sm-fail);
+}
+
+/* ------------------------------------------------------------------ the delay note */
+
+.sm-note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: calc(var(--sm-gap) * 2);
+  row-gap: 2px;
+  margin: 0;
+  padding: 7px calc(var(--sm-gap) * 1.5) 7px calc(var(--sm-gap) * 1.5 - 4px);
+  background: var(--sm-note-bg);
+  color: var(--sm-note-text);
+  border-left: 6px solid var(--sm-note-text);
+  border-top: 1px solid var(--sm-border);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sm-note-text {
+  min-width: 0;
+  max-width: 120ch;
+}
+.sm-note-head {
+  font-weight: 700;
+}
+.sm-note-body strong {
+  font-weight: 700;
+}
+.sm-note-more {
+  display: none;
+}
+.sm-gap {
+  justify-self: end;
+  padding: 3px 9px;
+  border: 1px solid var(--sm-note-text);
+  border-radius: var(--sm-radius);
+  background: var(--sm-surface);
+  color: var(--sm-note-text);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  max-width: 46ch;
+}
+.sm-gap-num {
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------------------ 3D view */
+
+.sm-stage {
+  grid-area: scene;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  background: var(--sm-surface-2);
+}
+.sm-stage-view {
+  position: absolute;
+  inset: 0;
+}
+.sm-part-info {
+  position: absolute;
+  top: var(--sm-gap);
+  left: var(--sm-gap);
+  z-index: 2;
+  width: 260px;
+  max-width: calc(100% - 2 * var(--sm-gap));
+  padding: var(--sm-gap) calc(var(--sm-gap) * 1.25);
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+  font-size: 12.5px;
+}
+.sm-part-info[hidden] {
+  display: none;
+}
+.sm-part-info h3 {
+  margin: 0 0 4px;
+  font: 600 13px/1.3 var(--sm-font-ui);
+  overflow-wrap: anywhere;
+}
+.sm-part-info dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1px var(--sm-gap);
+  margin: 0;
+}
+.sm-part-info dt {
+  color: var(--sm-text-dim);
+}
+.sm-part-info dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.sm-stage-tools {
+  position: absolute;
+  top: var(--sm-gap);
+  right: var(--sm-gap);
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+}
+.sm-stage-legend {
+  position: absolute;
+  left: var(--sm-gap);
+  bottom: var(--sm-gap);
+  z-index: 2;
+  max-width: min(420px, calc(100% - 2 * var(--sm-gap)));
+}
+.sm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 10px;
+  font: 500 13px/1.2 var(--sm-font-ui);
+  color: var(--sm-text);
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+  cursor: pointer;
+}
+.sm-btn:hover {
+  border-color: var(--sm-text-dim);
+}
+.sm-btn:disabled {
+  color: var(--sm-text-dim);
+  cursor: default;
+}
+.sm-btn[aria-pressed="true"] {
+  color: var(--sm-surface);
+  background: var(--sm-accent);
+  border-color: var(--sm-accent);
+}
+.sm-btn-primary {
+  color: var(--sm-surface);
+  background: var(--sm-accent);
+  border-color: var(--sm-accent);
+}
+.sm-btn-primary:hover {
+  border-color: var(--sm-text);
+}
+.sm-touch-toggle {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ dock */
+
+.sm-grip {
+  grid-area: grip;
+  cursor: row-resize;
+  background: var(--sm-bg);
+  border-top: 1px solid var(--sm-border);
+  touch-action: none;
+}
+.sm-grip:hover,
+.sm-grip:focus-visible {
+  background: color-mix(in srgb, var(--sm-accent) 25%, var(--sm-bg));
+}
+.sm-dock {
+  grid-area: dock;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--sm-surface);
+}
+.sm-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 0 var(--sm-gap);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--sm-border);
+  background: var(--sm-surface-2);
+  scrollbar-width: thin;
+}
+.sm-tab {
+  flex: none;
+  padding: 7px 12px 6px;
+  font: 500 13px/1.2 var(--sm-font-ui);
+  color: var(--sm-text-dim);
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sm-tab:hover {
+  color: var(--sm-text);
+}
+.sm-tab[aria-selected="true"] {
+  color: var(--sm-text);
+  border-bottom-color: var(--sm-accent);
+  font-weight: 600;
+}
+.sm-panels {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.sm-panel {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: calc(var(--sm-gap) * 1.5);
+}
+.sm-panel[hidden] {
+  display: block;
+  visibility: hidden;
+  pointer-events: none;
+}
+.sm-panel h2 {
+  margin: 0 0 var(--sm-gap);
+  font: 600 15px/1.3 var(--sm-font-ui);
+}
+.sm-panel h3 {
+  margin: calc(var(--sm-gap) * 1.5) 0 6px;
+  font: 600 13.5px/1.3 var(--sm-font-ui);
+}
+.sm-stale {
+  opacity: 0.5;
+  transition: opacity 120ms linear;
+}
+
+/* ------------------------------------------------------------------ controls column */
+
+.sm-controls {
+  grid-area: controls;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--sm-surface);
+  border-left: 1px solid var(--sm-border);
+}
+.sm-controls-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: var(--sm-gap);
+  border-bottom: 1px solid var(--sm-border);
+  background: var(--sm-surface-2);
+}
+.sm-controls-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(var(--sm-gap) * 3);
+}
+.sm-controls-pane .sm-ctl-help {
+  margin: -2px 8px 4px 8px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+/* Tweakpane theme: light, flat, set in the shell's tokens. */
+.sm-controls-pane .tp-rotv,
+.sm-controls-pane {
+  --tp-base-background-color: var(--sm-surface);
+  --tp-base-shadow-color: transparent;
+  --tp-base-border-radius: var(--sm-radius);
+  --tp-base-font-family: var(--sm-font-ui);
+  --tp-blade-border-radius: var(--sm-radius);
+  --tp-blade-horizontal-padding: 8px;
+  --tp-blade-value-width: 168px;
+  --tp-button-background-color: var(--sm-surface-2);
+  --tp-button-background-color-active: color-mix(in srgb, var(--sm-accent) 30%, var(--sm-surface-2));
+  --tp-button-background-color-focus: color-mix(in srgb, var(--sm-accent) 18%, var(--sm-surface-2));
+  --tp-button-background-color-hover: color-mix(in srgb, var(--sm-accent) 10%, var(--sm-surface-2));
+  --tp-button-foreground-color: var(--sm-text);
+  --tp-container-background-color: var(--sm-surface-2);
+  --tp-container-background-color-active: color-mix(in srgb, var(--sm-accent) 18%, var(--sm-surface-2));
+  --tp-container-background-color-focus: color-mix(in srgb, var(--sm-accent) 12%, var(--sm-surface-2));
+  --tp-container-background-color-hover: color-mix(in srgb, var(--sm-border) 45%, var(--sm-surface-2));
+  --tp-container-foreground-color: var(--sm-text);
+  --tp-container-unit-size: 22px;
+  --tp-container-unit-spacing: 4px;
+  --tp-groove-foreground-color: var(--sm-border);
+  --tp-input-background-color: var(--sm-surface-2);
+  --tp-input-background-color-active: color-mix(in srgb, var(--sm-accent) 14%, var(--sm-surface-2));
+  --tp-input-background-color-focus: color-mix(in srgb, var(--sm-accent) 9%, var(--sm-surface-2));
+  --tp-input-background-color-hover: color-mix(in srgb, var(--sm-border) 40%, var(--sm-surface-2));
+  --tp-input-foreground-color: var(--sm-text);
+  --tp-label-foreground-color: var(--sm-text);
+  --tp-monitor-background-color: var(--sm-surface-2);
+  --tp-monitor-foreground-color: var(--sm-text-dim);
+}
+.sm-controls-pane .tp-rotv {
+  font-size: 12px;
+  box-shadow: none;
+}
+.sm-controls-pane .tp-fldv_b {
+  font-weight: 600;
+}
+.sm-controls-pane .tp-sldv_k::before {
+  background-color: var(--sm-accent);
+}
+.sm-controls-pane .tp-lblv.tp-v-disabled + .sm-ctl-help {
+  opacity: 0.55;
+}
+
+/* ------------------------------------------------------------------ toast */
+
+.sm-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--sm-gap) * 2);
+  z-index: 20;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100vw - 2 * var(--sm-gap)));
+  padding: var(--sm-gap) calc(var(--sm-gap) * 1.5);
+  background: var(--sm-text);
+  color: var(--sm-surface);
+  border-radius: var(--sm-radius);
+  font-size: 13px;
+}
+.sm-toast[hidden] {
+  display: none;
+}
+.sm-toast[data-kind="warn"] {
+  background: var(--sm-warn);
+}
+.sm-toast[data-kind="error"] {
+  background: var(--sm-fail);
+}
+
+/* ------------------------------------------------------------------ narrow screens */
+
+@media (max-width: 899.98px) {
+  .sm-app {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  .sm-head {
+    position: sticky;
+    top: 0;
+  }
+  .sm-head-row {
+    padding: 6px var(--sm-gap);
+    row-gap: 4px;
+    min-height: 0;
+  }
+  .sm-title {
+    font-size: 15px;
+  }
+  .sm-kpis {
+    width: 100%;
+    order: 3;
+  }
+  .sm-kpi {
+    padding: 2px var(--sm-gap);
+  }
+  .sm-kpi-value {
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .sm-status {
+    max-width: 50vw;
+    font-size: 12px;
+  }
+  .sm-note {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 5px var(--sm-gap) 6px calc(var(--sm-gap) - 3px);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .sm-note .sm-note-body {
+    display: none;
+  }
+  .sm-note[data-open="true"] .sm-note-body {
+    display: block;
+  }
+  .sm-note-more {
+    display: inline;
+    margin-left: 6px;
+    text-decoration: underline;
+    font-weight: 400;
+  }
+  .sm-gap {
+    justify-self: start;
+    margin-top: 3px;
+    max-width: 100%;
+  }
+  .sm-stage {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+  }
+  .sm-stage-view {
+    position: relative;
+    inset: auto;
+    height: max(240px, min(60vw, 45vh));
+  }
+  .sm-stage-legend {
+    position: static;
+    max-width: none;
+    padding: var(--sm-gap);
+    background: var(--sm-surface);
+    border-top: 1px solid var(--sm-border);
+  }
+  .sm-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sm-kpi:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .sm-touch-toggle {
+    display: inline-flex;
+  }
+  .sm-part-info {
+    width: 220px;
+  }
+  .sm-grip {
+    display: none;
+  }
+  .sm-dock {
+    flex: none;
+  }
+  .sm-tabs {
+    position: static;
+  }
+  .sm-panels {
+    flex: none;
+  }
+  .sm-panel {
+    position: static;
+    overflow-x: auto;
+    padding: var(--sm-gap);
+  }
+  .sm-panel[hidden] {
+    display: none;
+  }
+  .sm-controls {
+    border-left: 0;
+    border-top: 1px solid var(--sm-border);
+  }
+  .sm-controls-pane {
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-stale {
+    transition: none;
+  }
+}

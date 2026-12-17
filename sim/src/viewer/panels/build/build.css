@@ -1,0 +1,129 @@
+/* Build sheet panel. Colours and fonts from theme/tokens.css only. */
+.sm-bs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-gap);
+  min-width: 0;
+}
+.sm-bs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sm-gap);
+}
+.sm-panel h2.sm-bs-title {
+  margin: 0;
+}
+.sm-bs-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sm-bs-note,
+.sm-bs-totals,
+.sm-bs-checks {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  max-width: 100ch;
+}
+.sm-bs-note {
+  color: var(--sm-note-text);
+}
+.sm-bs-checks {
+  color: var(--sm-text-dim);
+}
+.sm-bs-checks[data-state="fail"] {
+  color: var(--sm-fail);
+}
+.sm-bs-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.sm-bs-table {
+  border-collapse: collapse;
+  min-width: 100%;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.sm-bs-table caption {
+  caption-side: top;
+  padding: 0 0 4px;
+  text-align: left;
+  font-size: 12px;
+  color: var(--sm-text-dim);
+}
+.sm-bs-table th,
+.sm-bs-table td {
+  padding: 3px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--sm-border);
+  white-space: nowrap;
+}
+.sm-bs-table thead th {
+  position: sticky;
+  top: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--sm-text-dim);
+  background: var(--sm-surface-2);
+}
+.sm-bs-table .sm-bs-num {
+  text-align: right;
+}
+.sm-bs-table td.sm-bs-desc {
+  white-space: normal;
+  min-width: 16rem;
+}
+.sm-bs-table tr.sm-bs-click {
+  cursor: pointer;
+}
+.sm-bs-table tbody tr.sm-bs-click:hover {
+  background: var(--sm-surface-2);
+}
+
+/* Print: the build sheet alone, black on white, the whole table. */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .sm-bs-host,
+  .sm-bs-host * {
+    visibility: visible !important;
+  }
+  .sm-bs-host {
+    position: absolute !important;
+    inset: 0 auto auto 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  .sm-bs-actions {
+    display: none !important;
+  }
+  .sm-bs-scroll {
+    overflow: visible !important;
+  }
+  .sm-bs-table {
+    font-size: 9pt;
+    color: #000;
+  }
+  .sm-bs-table thead th {
+    position: static;
+    color: #000;
+    background: none;
+  }
+  .sm-bs-table th,
+  .sm-bs-table td {
+    border-bottom: 0.5pt solid #888;
+  }
+  .sm-bs-table tr {
+    break-inside: avoid;
+  }
+  .sm-stale {
+    opacity: 1 !important;
+  }
+}

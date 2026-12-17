@@ -1,0 +1,157 @@
+/* DCM table editor. A grid per gain class, sheets on the drafting table. */
+
+.sm-te {
+  font: 13px/1.35 var(--sm-font-ui);
+  color: var(--sm-text);
+  min-width: 0;
+}
+.sm-te-gains,
+.sm-te-masks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: calc(var(--sm-gap) * 1.5) calc(var(--sm-gap) * 2);
+  min-width: 0;
+}
+.sm-te-masks {
+  margin-bottom: calc(var(--sm-gap) * 2);
+  padding-bottom: calc(var(--sm-gap) * 1.5);
+  border-bottom: 1px dashed var(--sm-border);
+}
+.sm-te-masks[hidden] {
+  display: none;
+}
+.sm-te-grid {
+  min-width: 0;
+}
+.sm-te-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.sm-te-table {
+  border-collapse: separate;
+  border-spacing: 2px;
+}
+.sm-te-caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 600;
+  padding: 0 0 4px 2px;
+  white-space: nowrap;
+}
+.sm-te-table th {
+  font-weight: 500;
+  color: var(--sm-text-dim);
+  padding: 0 4px;
+  white-space: nowrap;
+}
+.sm-te-table thead th {
+  text-align: center;
+  vertical-align: bottom;
+}
+.sm-te-table tbody th {
+  text-align: right;
+}
+.sm-te-corner {
+  font-size: 11px;
+  font-style: italic;
+  text-align: left !important;
+}
+.sm-te-num {
+  font-family: var(--sm-font-mono);
+  font-weight: 600;
+  color: var(--sm-text);
+}
+.sm-te-name {
+  display: block;
+  max-width: 9ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11px;
+}
+.sm-te-table tbody th .sm-te-name {
+  display: inline-block;
+  margin-left: 4px;
+  vertical-align: bottom;
+}
+.sm-te-table td {
+  padding: 0;
+  border-radius: var(--sm-radius);
+  background: var(--sm-surface);
+  box-shadow: inset 0 0 0 1px var(--sm-border);
+}
+.sm-te-table td input[type="number"] {
+  width: 64px;
+  height: 28px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: none;
+  border-radius: var(--sm-radius);
+  background: transparent;
+  font: 13px var(--sm-font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: inherit;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.sm-te-table td input[type="number"]::-webkit-inner-spin-button,
+.sm-te-table td input[type="number"]::-webkit-outer-spin-button {
+  opacity: 0.6;
+}
+.sm-te-table td input:focus-visible {
+  outline: 2px solid var(--sm-accent);
+  outline-offset: 1px;
+}
+.sm-te-table td.sm-te-off {
+  background: var(--sm-surface-2);
+  box-shadow: none;
+}
+.sm-te-table td.sm-te-off input {
+  cursor: not-allowed;
+}
+.sm-te-table td.sm-te-off input::placeholder {
+  color: var(--sm-text-dim);
+  opacity: 1;
+  text-align: center;
+}
+.sm-te-table td.sm-te-diag {
+  background: repeating-linear-gradient(135deg, var(--sm-surface-2) 0 4px, var(--sm-bg) 4px 6px);
+}
+.sm-te-table td.sm-te-hl {
+  box-shadow: 0 0 0 2px var(--sm-text);
+}
+.sm-te-mask td {
+  width: 28px;
+  height: 28px;
+  text-align: center;
+}
+.sm-te-mask td input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 6px;
+  accent-color: var(--sm-accent);
+}
+.sm-te-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 var(--sm-gap);
+  font-size: 12px;
+  color: var(--sm-text-dim);
+}
+.sm-te-key-bar {
+  display: inline-block;
+  width: 120px;
+  height: 10px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px rgba(26, 34, 41, 0.2);
+}
+.sm-te-key-end {
+  font-family: var(--sm-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--sm-text);
+}
+.sm-te-key-note {
+  flex-basis: 100%;
+}

@@ -1,0 +1,187 @@
+/* Component sheet. A drawing sheet on the drafting table: white sheets, a title block, quiet chrome. */
+
+html,
+body {
+  margin: 0;
+  background: var(--sm-bg);
+  color: var(--sm-text);
+  font: 14px/1.45 var(--sm-font-ui);
+}
+
+.sm-demo {
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: calc(var(--sm-gap) * 2);
+  box-sizing: border-box;
+}
+
+.sm-demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: calc(var(--sm-gap) * 2);
+  margin-bottom: calc(var(--sm-gap) * 2);
+}
+.sm-demo-head h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.sm-demo-sub {
+  margin: 4px 0 0;
+  max-width: 68ch;
+  color: var(--sm-text-dim);
+}
+
+/* The title block of an engineering drawing: a ruled box of label and value pairs. */
+.sm-demo-block {
+  display: grid;
+  grid-template-columns: auto auto;
+  margin: 0;
+  border: 1.5px solid var(--sm-text);
+  background: var(--sm-surface);
+  font-size: 12px;
+}
+.sm-demo-block dt,
+.sm-demo-block dd {
+  margin: 0;
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--sm-border);
+}
+.sm-demo-block dt {
+  color: var(--sm-text-dim);
+  border-right: 1px solid var(--sm-border);
+}
+.sm-demo-block dd {
+  font-family: var(--sm-font-mono);
+}
+.sm-demo-block dt:nth-last-of-type(1),
+.sm-demo-block dd:nth-last-of-type(1) {
+  border-bottom: none;
+}
+
+.sm-demo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: calc(var(--sm-gap) * 2);
+}
+.sm-demo-table-card {
+  grid-column: 1 / -1;
+}
+
+.sm-demo-card {
+  min-width: 0;
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+  padding: calc(var(--sm-gap) * 1.5) calc(var(--sm-gap) * 2);
+}
+.sm-demo-card h2 {
+  margin: 0 0 var(--sm-gap);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sm-demo-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 var(--sm-gap);
+}
+.sm-demo-toggle {
+  font: 13px/1 var(--sm-font-ui);
+  color: var(--sm-text);
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+  padding: 6px 10px;
+  min-height: 30px;
+  cursor: pointer;
+}
+.sm-demo-toggle[aria-pressed="true"] {
+  background: var(--sm-accent);
+  border-color: var(--sm-accent);
+  color: #ffffff;
+}
+.sm-demo-toggle:focus-visible,
+.sm-demo-range input:focus-visible {
+  outline: 2px solid var(--sm-accent);
+  outline-offset: 2px;
+}
+.sm-demo-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--sm-text-dim);
+}
+.sm-demo-range output {
+  font-family: var(--sm-font-mono);
+  color: var(--sm-text);
+  min-width: 5ch;
+}
+
+.sm-demo-scene-wrap {
+  position: relative;
+  height: 460px;
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+  overflow: hidden;
+}
+.sm-demo-scene {
+  position: absolute;
+  inset: 0;
+}
+.sm-demo-legend {
+  position: absolute;
+  left: var(--sm-gap);
+  bottom: var(--sm-gap);
+  pointer-events: auto;
+}
+
+.sm-demo-readout {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--sm-text-dim);
+}
+.sm-demo-edit {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  background: var(--sm-surface-2);
+  border-radius: var(--sm-radius);
+  font: 12px/1.4 var(--sm-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .sm-demo {
+    padding: var(--sm-gap);
+  }
+  .sm-demo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sm-demo-scene-wrap {
+    height: max(260px, min(70vw, 50vh));
+  }
+  .sm-demo-legend {
+    position: static;
+    margin-top: var(--sm-gap);
+  }
+  .sm-demo-scene-wrap:has(.sm-demo-legend) {
+    height: auto;
+  }
+  .sm-demo-scene-wrap .sm-demo-scene {
+    position: relative;
+    height: max(260px, min(70vw, 50vh));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-demo-toggle {
+    transition: none;
+  }
+}

@@ -1,0 +1,129 @@
+/* Spectra panel. Colours and fonts from theme/tokens.css only. */
+.sm-sp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sm-gap);
+  min-width: 0;
+}
+.sm-sp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sm-gap) calc(var(--sm-gap) * 2);
+}
+.sm-sp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--sm-text-dim);
+}
+.sm-sp-field select {
+  min-width: 9rem;
+  max-width: 16rem;
+  padding: 3px 6px;
+  font: 13px/1.3 var(--sm-font-ui);
+  color: var(--sm-text);
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-border);
+  border-radius: var(--sm-radius);
+}
+.sm-sp-overlays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+}
+.sm-sp-overlays legend {
+  float: left;
+  margin-right: 4px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--sm-text-dim);
+}
+.sm-sp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.sm-sp-check input {
+  accent-color: var(--sm-accent);
+  margin: 0;
+}
+.sm-sp-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm-gap) calc(var(--sm-gap) * 3);
+  padding: 6px 0;
+  border-top: 1px solid var(--sm-border);
+  border-bottom: 1px solid var(--sm-border);
+}
+.sm-sp-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.sm-sp-metric-l {
+  font-size: 12px;
+  color: var(--sm-text-dim);
+}
+.sm-sp-metric-v {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sm-sp-measure {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sm-gap);
+  margin-left: auto;
+}
+.sm-sp-status {
+  font-size: 12.5px;
+  color: var(--sm-text-dim);
+}
+.sm-sp-status[data-status="error"] {
+  color: var(--sm-fail);
+}
+.sm-sp-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: calc(var(--sm-gap) * 2);
+}
+.sm-sp-plot {
+  min-width: 0;
+}
+.sm-sp-plot[hidden] {
+  display: none;
+}
+.sm-sp-rig {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--sm-text-dim);
+  max-width: 90ch;
+}
+.sm-sp-terms summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--sm-accent);
+}
+
+/* Compact controls on desktop: labels beside their selects, so the plots get the dock's height. */
+@media (min-width: 900px) {
+  .sm-sp-field {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+  .sm-sp-bar {
+    align-items: center;
+  }
+  .sm-sp-metrics {
+    padding: 3px 0;
+  }
+}

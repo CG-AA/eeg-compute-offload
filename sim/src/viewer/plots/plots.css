@@ -1,0 +1,75 @@
+/* Plot chrome. Series colours come from theme.ts; text from tokens.css. */
+
+.sm-plot {
+  margin: 0 0 var(--sm-gap);
+  min-width: 0;
+  color: var(--sm-text);
+  font: 12px/1.35 var(--sm-font-ui);
+}
+.sm-plot-title {
+  margin: 0 0 4px;
+  font: 600 13px/1.3 var(--sm-font-ui);
+  color: var(--sm-text);
+}
+.sm-plot-host {
+  width: 100%;
+  min-width: 0;
+}
+.sm-plot .uplot {
+  font-family: var(--sm-font-ui);
+}
+.sm-plot .u-legend {
+  font-size: 12px;
+  color: var(--sm-text);
+  text-align: left;
+  margin-top: 2px;
+}
+.sm-plot .u-legend .u-series {
+  padding: 1px 6px;
+  border-radius: var(--sm-radius);
+}
+.sm-plot .u-legend .u-series:hover {
+  background: var(--sm-surface-2);
+}
+.sm-plot .u-legend .u-series > * {
+  padding: 2px 3px;
+}
+.sm-plot .u-legend .u-value {
+  font-family: var(--sm-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--sm-text-dim);
+}
+.sm-plot .u-legend .u-off > * {
+  opacity: 0.35;
+}
+.sm-plot .u-select {
+  background: rgba(27, 100, 190, 0.08);
+}
+.sm-plot .u-cursor-x,
+.sm-plot .u-cursor-y {
+  border-color: var(--sm-text-dim);
+}
+.sm-plot-ylabel {
+  margin: 0 0 2px;
+  font: 12px/1.3 var(--sm-font-ui);
+  color: var(--sm-text-dim);
+}
+/* Line plots: each legend marker is a short line sample in the series' stroke and dash. */
+.sm-plot-lines .u-legend .u-marker {
+  width: 18px !important;
+  height: 0 !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-right: none !important;
+  background: transparent !important;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.sm-plot-lines .u-legend .u-series:first-child .u-marker,
+.sm-plot-gains .u-legend .u-series:first-child .u-marker {
+  display: none;
+}
+/* Gains plot: round markers, as drawn. */
+.sm-plot-gains .u-legend .u-marker {
+  border-radius: 50%;
+}
