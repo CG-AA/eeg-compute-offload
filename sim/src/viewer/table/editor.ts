@@ -7,12 +7,16 @@ import { hexToRgb, textOn, theme } from "../theme/theme";
 export type TableEdit =
   | { type: "gain"; cls: 0 | 1 | 2 | 3; target: number; source: number; value: number }
   | { type: "mask"; dir: "forward" | "backward"; target: number; source: number; on: boolean };
+/** A typed gain outside the limits: what was typed and the value it was limited to (sent after its edit). */
+export interface TableLimited { cls: 0 | 1 | 2 | 3; target: number; source: number; typed: number; value: number }
 export interface TableEditor {
   setTable(table: DcmTable): void;
   setMaskEdit(on: boolean): void;
   setLimits(min: number, max: number): void; // default -3, 3
   setHighlight(cell: { cls: number; target: number; source: number } | null): void;
   onEdit(cb: (edit: TableEdit) => void): void;
+  /** Called when a typed gain was outside the limits and was limited, so the page can say so. */
+  onLimited(cb: (limited: TableLimited) => void): void;
   dispose(): void;
 }
 
@@ -98,6 +102,7 @@ export function createTableEditor(container: HTMLElement): TableEditor {
   const emit = (e: TableEdit) => {
     for (const cb of cbs) cb(e);
   };
+  const limitedCbs: ((e: TableLimited) => void)[] = [];
 
   function header(regions: readonly string[], corner: string): HTMLTableSectionElement {
     return el("thead", {}, [
@@ -185,6 +190,7 @@ export function createTableEditor(container: HTMLElement): TableEditor {
     if (c !== v) cell.input.value = formatGain(c);
     paint(cell, c);
     emit({ type: "gain", cls: cell.cls, target: cell.t, source: cell.s, value: c });
+    if (c !== v) for (const cb of limitedCbs) cb({ cls: cell.cls, target: cell.t, source: cell.s, typed: v, value: c });
   }
 
   function paint(cell: GainCell, v: number): void {
@@ -262,8 +268,12 @@ export function createTableEditor(container: HTMLElement): TableEditor {
     onEdit(cb) {
       cbs.push(cb);
     },
+    onLimited(cb) {
+      limitedCbs.push(cb);
+    },
     dispose() {
       cbs.length = 0;
+      limitedCbs.length = 0;
       root.remove();
     },
   };

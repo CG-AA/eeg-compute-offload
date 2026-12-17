@@ -332,3 +332,32 @@ th[aria-sort="descending"] .sm-pd-sort::after {
 .sm-pd-blocked[hidden] {
   display: none;
 }
+
+/* what the simulation does not model: always on the overview, above the tiles */
+.sm-pd-unmodelled {
+  margin: 0 0 8px;
+  padding: 6px 10px 6px 10px;
+  border: 1px solid var(--sm-warn);
+  border-left-width: 4px;
+  border-radius: var(--sm-radius);
+  background: var(--sm-surface);
+  font: 12.5px/1.4 var(--sm-font-ui);
+}
+.sm-pd-unmodelled-h {
+  margin: 0 0 2px;
+  font: 700 13px/1.3 var(--sm-font-ui);
+  color: var(--sm-warn);
+}
+.sm-pd-unmodelled-list {
+  margin: 0;
+  padding: 0 0 0 1.1em;
+  columns: 2 36ch;
+  column-gap: 2em;
+}
+.sm-pd-unmodelled-list li {
+  break-inside: avoid;
+}
+.sm-pd-unmodelled-note {
+  margin: 2px 0 0;
+  color: var(--sm-text-dim);
+}

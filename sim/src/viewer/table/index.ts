@@ -3,4 +3,4 @@ import "../theme/tokens.css";
 import "./table.css";
 
 export { createTableEditor } from "./editor";
-export type { TableEdit, TableEditor } from "./editor";
+export type { TableEdit, TableEditor, TableLimited } from "./editor";

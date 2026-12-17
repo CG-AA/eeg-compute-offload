@@ -161,6 +161,38 @@ button.sm-kpi:hover .sm-kpi-value {
   background: var(--sm-fail);
   border-radius: 1px;
 }
+/* ready, but qualified: limits failed, or the reduced variant. Never the green dot of "ready". */
+.sm-status[data-state="warn"] {
+  color: var(--sm-warn);
+  font-weight: 600;
+  max-width: 64ch;
+}
+.sm-status[data-state="warn"]::before {
+  background: var(--sm-warn);
+  border-radius: 1px;
+}
+.sm-kpi[data-state="warn"] .sm-kpi-value {
+  color: var(--sm-warn);
+}
+
+/* the reduced variant: said in the header whenever it is selected */
+.sm-variant-note {
+  margin: 0;
+  padding: 6px calc(var(--sm-gap) * 1.5) 6px calc(var(--sm-gap) * 1.5 - 4px);
+  border-top: 1px solid var(--sm-border);
+  border-left: 6px solid var(--sm-fail);
+  background: var(--sm-surface);
+  color: var(--sm-fail);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sm-variant-note[hidden] {
+  display: none;
+}
+.sm-variant-note strong {
+  font-weight: 700;
+  margin-right: 0.25em;
+}
 
 /* ------------------------------------------------------------------ the delay note */
 

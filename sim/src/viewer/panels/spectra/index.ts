@@ -3,6 +3,8 @@ import "./spectra.css";
 import { buildState } from "../../app/buildable";
 import type { AppContext, PanelDef, PanelHandle } from "../../app/panelApi";
 import { coherence, entrySeries } from "../../app/derive";
+import { REDUCED_HEAD, reducedDetail, variantInfo } from "../../app/health";
+import { measuredIsStale, STALE_LABEL, STALE_NOTE, tagMeasured } from "../../app/measuredInput";
 import { watchSize } from "../../kit/dom";
 import { el, formatNum, helpLine } from "../../kit/index";
 import type { LinePlot, PlotSeries } from "../../plots/index";
@@ -61,6 +63,7 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
   const measureStatus = el("span", { class: "sm-sp-status", testid: "measure-status", "data-status": "idle", role: "status", text: "No measurement yet." });
   const rigReadout = el("p", { class: "sm-sp-rig", testid: "rig-readout" });
   const blockNote = el("p", { class: "sm-sp-blocked", testid: "spectra-blocked", role: "alert", hidden: true });
+  const reducedNote = el("p", { class: "sm-sp-blocked sm-sp-reduced", testid: "spectra-reduced", role: "note", hidden: true });
 
   const plots = el("div", { class: "sm-sp-plots" });
   const magBox = el("div", { class: "sm-sp-plot" });
@@ -85,6 +88,7 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
         el("span", { class: "sm-sp-measure" }, [btnMeasure, measureStatus]),
       ]),
       blockNote,
+      reducedNote,
       plots,
       rigReadout,
       el("details", { class: "sm-sp-terms" }, [el("summary", { text: "What these words mean" }), helps, rigHelps]),
@@ -176,6 +180,17 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
     mCsd.textContent = block.buildable ? pct(sp.error.csd) : "cannot be built";
     mTransfer.dataset.state = block.buildable ? "" : "fail";
     mCsd.dataset.state = block.buildable ? "" : "fail";
+    // the reduced variant: the error figures above must not read as a working machine
+    const info = variantInfo(s.design.variant, results.get("machine"));
+    reducedNote.hidden = !info.reduced;
+    reducedNote.dataset.between = info.betweenRegions === null ? "" : String(info.betweenRegions);
+    if (info.reduced) {
+      reducedNote.replaceChildren(el("strong", { text: REDUCED_HEAD }), " ", reducedDetail(info));
+      if (block.buildable) {
+        mTransfer.dataset.state = "fail";
+        mCsd.dataset.state = "fail";
+      }
+    }
 
     const F = sp.freqs.length;
     const gap: GapView | undefined = results.get("gap");
@@ -185,7 +200,9 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
     ];
     if (block.buildable) sources.push({ id: "machine", label: "Machine, exact", role: "machine", set: sp.machine });
     if (v.overlayMeasured && v.quantity !== "transfer" && measured && measured.freqs.length === F) {
-      sources.push({ id: "measured", label: "Rig measurement", role: "measured", set: null, arr: measured.csd });
+      // a measurement of an earlier design is marked as such, never drawn as if it were current
+      if (measuredIsStale(measured, ctx.labInput())) sources.push({ id: "measured-stale", label: STALE_LABEL, role: "measuredStale", set: null, arr: measured.csd });
+      else sources.push({ id: "measured", label: "Rig measurement", role: "measured", set: null, arr: measured.csd });
     }
     if (v.overlaySpm) sources.push({ id: "spm", label: "Reference (spm)", role: "spm", set: gap?.spm });
     if (v.overlayPure) sources.push({ id: "pure", label: "Reference (pure)", role: "pure", set: gap?.pure });
@@ -242,12 +259,25 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
     measureStatus.dataset.status = status;
     measureStatus.textContent = text;
   };
+  // stale: the shown measurement belongs to other table, design or rig settings than the current ones
+  let measuredStale = false;
+  const measuredText = (m: MeasuredView) => `Measured in ${Math.round(m.ms)} ms on "${m.plantName}" (${m.rig.estimator}, seed ${m.rig.seed}).`;
+  const renderMeasureStale = () => {
+    const m = results.get("measured");
+    const stale = !!m && measuredIsStale(m, ctx.labInput());
+    if (stale === measuredStale && measureStatus.dataset.stale === String(stale)) return false;
+    measuredStale = stale;
+    measureStatus.dataset.stale = String(stale);
+    if (m && measureStatus.dataset.status === "done") measureStatus.textContent = stale ? `${measuredText(m)} ${STALE_NOTE}` : measuredText(m);
+    return true;
+  };
   btnMeasure.addEventListener("click", () => {
     setMeasure("running", "Measuring on the rig ...");
     btnMeasure.disabled = true;
-    ctx.lab.measure(ctx.labInput()).promise.then(
+    const input = ctx.labInput();
+    ctx.lab.measure(input).promise.then(
       (m) => {
-        results.set("measured", m);
+        results.set("measured", tagMeasured(m, input));
         btnMeasure.disabled = false;
       },
       (e: unknown) => {
@@ -271,7 +301,9 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
   offs.push(
     results.on("machine", () => {
       const b = buildState(results.get("spectra"), results.get("machine"));
-      const k = `${b.buildable}|${b.summary}`;
+      // the reduced variant's between-region figure also arrives with the machine stage
+      const info = variantInfo(store.get().design.variant, results.get("machine"));
+      const k = `${b.buildable}|${b.summary}|${info.reduced}|${info.betweenRegions}`;
       if (k !== blockKey) {
         blockKey = k;
         draw();
@@ -280,7 +312,9 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
   );
   offs.push(
     results.on("measured", (m) => {
-      setMeasure("done", `Measured in ${Math.round(m.ms)} ms on "${m.plantName}" (${m.rig.estimator}, seed ${m.rig.seed}).`);
+      setMeasure("done", measuredText(m));
+      measureStatus.dataset.stale = "";
+      renderMeasureStale();
       draw();
     }),
   );
@@ -291,10 +325,12 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
   );
   let viewKey = "";
   offs.push(
-    store.subscribe((s) => {
+    store.subscribe((s, change) => {
       rigText(s);
       const k = JSON.stringify(s.view.spectra);
-      if (k !== viewKey) {
+      // a change of table, design or rig can make the shown measurement stale (or current again)
+      const staleFlip = (change.domains.has("table") || change.domains.has("design") || change.domains.has("rig")) && renderMeasureStale();
+      if (k !== viewKey || staleFlip || change.paths.some((p) => p.startsWith("design.variant"))) {
         viewKey = k;
         draw();
         requestAnimationFrame(fitPlots);

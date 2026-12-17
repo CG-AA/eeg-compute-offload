@@ -60,6 +60,14 @@
 .sm-tp-message[data-kind="ok"] {
   color: var(--sm-ok);
 }
+/* a typed gain outside the bounds was limited */
+.sm-tp-message[data-kind="warn"] {
+  color: var(--sm-warn);
+  font-weight: 600;
+  padding: 4px 8px;
+  border-left: 4px solid var(--sm-warn);
+  background: var(--sm-surface);
+}
 .sm-tp-summary {
   margin: 0;
   font-size: 12.5px;

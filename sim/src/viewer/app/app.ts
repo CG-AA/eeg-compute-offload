@@ -25,7 +25,9 @@ import { BUILDABLE_STATE, buildState } from "./buildable";
 import { colourField } from "./colour";
 import { installDebugHook } from "./debugHook";
 import { download, pickFile } from "./files";
+import { betweenText, limitsKpi, readyStatus, REDUCED_HEAD, reducedDetail, reducedSentence, variantInfo } from "./health";
 import { LatencyMeter } from "./latency";
+import { tagMeasured } from "./measuredInput";
 import { measuredHash, modelHash } from "./modelHash";
 import type { AppContext, PanelDef, PanelHandle, ResultsMap } from "./panelApi";
 import { createResultsStore } from "./results";
@@ -133,8 +135,11 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
   note.addEventListener("click", () => {
     if (matchMedia("(max-width: 899.98px)").matches) note.dataset.open = note.dataset.open === "true" ? "false" : "true";
   });
+  // the reduced variant does not carry the links between regions: said in the header whenever it is selected
+  const variantNote = el("aside", { class: "sm-variant-note", testid: "variant-note", role: "note", "aria-label": "Machine variant note", hidden: true });
   const head = el("header", { class: "sm-head" }, [
     el("div", { class: "sm-head-row" }, [el("h1", { class: "sm-title" }, ["Stick machine simulator", chip]), kpis, statusEl]),
+    variantNote,
     note,
   ]);
 
@@ -169,10 +174,10 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
     clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => (toastEl.hidden = true), kind === "error" ? 8000 : 4000);
   };
-  const setStatus = (state: "busy" | "ready" | "error" | "blocked", text: string) => {
+  const setStatus = (state: "busy" | "ready" | "warn" | "error" | "blocked", text: string, title = text) => {
     statusEl.dataset.state = state;
     statusEl.textContent = text;
-    statusEl.title = text;
+    statusEl.title = title;
   };
 
   // ---------------------------------------------------------------- workers
@@ -363,6 +368,24 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
   };
   // ---------------------------------------------------------------- buildability (an unbuildable design never looks normal)
   let block: BuildState = BUILDABLE_STATE;
+  const currentVariant = () => variantInfo(store.get().design.variant, results.get("machine"));
+  const renderVariant = () => {
+    const info = currentVariant();
+    const hidden = !info.reduced;
+    if (variantNote.hidden !== hidden) {
+      variantNote.hidden = hidden;
+      scene.resize();
+    }
+    variantNote.dataset.between = info.betweenRegions === null ? "" : String(info.betweenRegions);
+    if (info.reduced) variantNote.replaceChildren(el("strong", { text: REDUCED_HEAD }), " ", reducedDetail(info));
+    const m = results.get("machine");
+    if (m) {
+      const k = limitsKpi(m.checks, info);
+      kLimits.value.textContent = k.text;
+      kLimits.node.dataset.state = k.state;
+      kLimits.node.title = k.title;
+    }
+  };
   const renderErrorKpi = () => {
     const s = results.get("spectra");
     if (!s) return;
@@ -377,6 +400,12 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
     kError.value.textContent = `${pct(e)}${s.error.transfer === null ? " (CSD)" : ""}`;
     delete kError.node.dataset.state;
     kError.node.title = `${helpLine("relError").textContent ?? ""} ${numbers}`;
+    const info = currentVariant();
+    if (info.reduced) {
+      kError.value.textContent = `${pct(e)} overall; ${betweenText(info)} between regions`;
+      kError.node.dataset.state = "fail";
+      kError.node.title = `${kError.node.title} ${reducedSentence(info)}`;
+    }
   };
   const updateBlock = () => {
     const next = buildState(results.get("spectra"), results.get("machine"));
@@ -406,10 +435,8 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
     updateBlock();
     const t = m.buildSheet.totals;
     kParts.value.textContent = `${t.masses} masses, ${t.sticks} sticks, ${t.followers} followers`;
-    const failed = m.checks.filter((c) => !c.ok);
-    kLimits.value.textContent = failed.length === 0 ? "0 failed, all met" : `${failed.length} failed`;
-    kLimits.node.dataset.state = failed.length ? "fail" : "ok";
-    kLimits.node.title = failed.length ? failed.map((c) => c.message).join("\n") : `All ${m.checks.length} limit checks pass. Click for details.`;
+    renderVariant();
+    renderErrorKpi();
     sceneInput = toSceneInput(m);
     scene.setInput(sceneInput);
     motionKey = "";
@@ -469,7 +496,11 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
       root.dataset.rev = String(submittedRev);
       if (lastError) setStatus("error", lastError);
       else if (!block.buildable) setStatus("blocked", block.summary);
-      else setStatus("ready", "ready");
+      else {
+        // "ready" only when no limit failed and the variant carries the model; otherwise say what qualifies it
+        const r = readyStatus(results.get("machine")?.checks ?? [], currentVariant());
+        setStatus(r.state, r.text, r.title);
+      }
       for (const w of idleWaiters.splice(0)) w();
     }
   };
@@ -535,8 +566,9 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
   const autoMeasure = () => {
     clearTimeout(measureTimer);
     measureTimer = window.setTimeout(() => {
-      lab.measure(labInput()).promise.then(
-        (m) => results.set("measured", m),
+      const input = labInput();
+      lab.measure(input).promise.then(
+        (m) => results.set("measured", tagMeasured(m, input)),
         (e: unknown) => {
           if (!(e instanceof CancelledError)) toast("error", `Measurement failed: ${e instanceof Error ? e.message : String(e)}`);
         },
@@ -593,6 +625,10 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
       }
     }
     if (change.paths.some((p) => p.startsWith("table"))) renderNote();
+    if (change.paths.some((p) => p.startsWith("design.variant"))) {
+      renderVariant();
+      renderErrorKpi();
+    }
     if (change.paths.some((p) => p.startsWith("view.anim"))) autoTrace.check();
     if (s.view.autoMeasure && (change.domains.has("table") || change.domains.has("design") || change.domains.has("rig") || change.paths.includes("view.autoMeasure"))) autoMeasure();
     clearTimeout(saveTimer);

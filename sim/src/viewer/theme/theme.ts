@@ -15,6 +15,7 @@ export type SeriesRole =
   | "reference"
   | "machine"
   | "measured"
+  | "measuredStale"
   | "spm"
   | "pure"
   | "truth"
@@ -61,6 +62,8 @@ export const theme: {
     reference: { stroke: BLUE, width: 2 },
     machine: { stroke: ORANGE, width: 2, dash: [7, 4] },
     measured: { stroke: AQUA, width: 1.5, points: true },
+    // a measurement of an earlier design: grey and dashed, so it never looks like the current one
+    measuredStale: { stroke: "#8a949c", width: 1.5, dash: [3, 4] },
     spm: { stroke: VIOLET, width: 1.5, dash: [2, 3] },
     pure: { stroke: MAGENTA, width: 1.5, dash: [9, 3, 2, 3] },
     truth: { stroke: BLUE, width: 2, points: true },

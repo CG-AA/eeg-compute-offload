@@ -13,6 +13,8 @@ import type { SeriesRole } from "../../theme/theme";
 import { CancelledError } from "../../worker/client";
 import type { MachineView, SweepView, TraceSpec, TraceView } from "../../worker/protocol";
 import { createDualPlot } from "./dualPlot";
+import { modeNoteText } from "./modeNote";
+import { NOT_MODELLED, NOT_MODELLED_NOTE, NOT_MODELLED_TITLE } from "./notModelled";
 import type { FollowerRow, MarginLimits, StickRow } from "./rows";
 import {
   BAND_TOP_MODEL_HZ,
@@ -95,7 +97,17 @@ export function mountPhysical(host: HTMLElement, ctx: AppContext): PanelHandle {
     el("thead", {}, [el("tr", {}, ["", "Check", "Part", "Value", "Limit", "Unit", "What it means"].map((t) => el("th", { scope: "col", text: t })))]),
     limitBody,
   ]);
-  sec("overview").append(tiles, limitTable);
+  // what the simulation leaves out, where a hardware reader sees it first (machine plan, risk table)
+  const notModelled = el("section", { class: "sm-pd-unmodelled", testid: "physical-not-modelled", "aria-label": NOT_MODELLED_TITLE }, [
+    el("h3", { class: "sm-pd-unmodelled-h", text: NOT_MODELLED_TITLE }),
+    el(
+      "ul",
+      { class: "sm-pd-unmodelled-list" },
+      NOT_MODELLED.map((i) => el("li", { "data-item": i.id }, [el("strong", { text: i.what }), `: ${i.instead}.`])),
+    ),
+    el("p", { class: "sm-pd-unmodelled-note", text: NOT_MODELLED_NOTE }),
+  ]);
+  sec("overview").append(notModelled, tiles, limitTable);
 
   // modes
   const modeBody = el("tbody");
@@ -335,8 +347,7 @@ export function mountPhysical(host: HTMLElement, ctx: AppContext): PanelHandle {
       return;
     }
     const rows = modeRows(mv, ts);
-    const nPar = rows.filter((r) => r.kind === "parasitic").length;
-    modeNote.textContent = `${rows.length} modes: ${rows.length - nPar} that the model wants (one per population), ${nPar} parasitic (stick or frame). Band top ${formatNum(45 / ts)} Hz on the machine. Stick resonances are listed here even when they lie above the limit up to which the machine keeps modes in its transfer.`;
+    modeNote.textContent = modeNoteText(rows, results.get("machine")?.populations.length ?? null, ts);
     const current = s.view.anim.source === "mode" ? s.view.anim.modeIndex : -1;
     modeBody.replaceChildren(
       ...rows.map((r) => {

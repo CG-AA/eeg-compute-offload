@@ -18,3 +18,13 @@ export function knobLimits(knobs: readonly Pick<KnobSpec, "min" | "max">[]): { m
 export function clampGain(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, v));
 }
+
+/**
+ * The message shown when a typed gain was outside the limits and was limited: what was typed, the range, and the
+ * value used. null when nothing was limited.
+ */
+export function clampMessage(cell: string, typed: number, used: number, limits: { min: number; max: number }): string | null {
+  if (!Number.isFinite(typed) || typed === used) return null;
+  const f = (v: number) => String(Number(v.toFixed(4)));
+  return `${cell}: you typed ${f(typed)}, but a log-gain must lie between ${f(limits.min)} and ${f(limits.max)} (the bounds of the table's knobs). It was limited to ${f(used)}.`;
+}

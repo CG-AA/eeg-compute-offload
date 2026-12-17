@@ -6,9 +6,9 @@ import { el, formatNum, helpLine } from "../../kit/index";
 import { installTable } from "../../state/defaults";
 import { applyGainPreset, exportTable, importTable, plantedAvailable, setGain, toggleMask } from "../../state/tableOps";
 import type { AppState, GainPreset } from "../../state/types";
-import type { TableEdit } from "../../table/index";
+import type { TableEdit, TableLimited } from "../../table/index";
 import { createTableEditor } from "../../table/index";
-import { clampGain, DEFAULT_GAIN_LIMITS, knobLimits } from "./limits";
+import { clampGain, clampMessage, DEFAULT_GAIN_LIMITS, knobLimits } from "./limits";
 
 function describe(s: AppState): string {
   const t = s.table;
@@ -21,7 +21,7 @@ function describe(s: AppState): string {
 export function mountTable(host: HTMLElement, ctx: AppContext): PanelHandle {
   const { store, latency } = ctx;
   const message = el("p", { class: "sm-tp-message", testid: "table-message", role: "status", "aria-live": "polite" });
-  const say = (kind: "ok" | "error" | "", text: string) => {
+  const say = (kind: "ok" | "warn" | "error" | "", text: string) => {
     message.dataset.kind = kind;
     message.textContent = text;
   };
@@ -70,6 +70,15 @@ export function mountTable(host: HTMLElement, ctx: AppContext): PanelHandle {
 
   const apply = (next: AppState, source: string) => store.replace(next, source);
 
+  // a typed value outside the knob bounds was limited: say so, with the value used (the editor tells after the edit)
+  editor.onLimited((l: TableLimited) => {
+    const used = clampGain(l.value, limits.min, limits.max);
+    // only when the limited value was applied (an edit that failed has already said why)
+    if (store.get().table.A[l.cls]?.[l.target]?.[l.source] !== used) return;
+    const note = clampMessage(`A{${l.cls + 1}} from region ${l.source + 1} to region ${l.target + 1}`, l.typed, used, limits);
+    if (note) say("warn", note);
+  });
+
   editor.onEdit((e: TableEdit) => {
     const t0 = performance.now();
     const s = store.get();
@@ -82,11 +91,12 @@ export function mountTable(host: HTMLElement, ctx: AppContext): PanelHandle {
         // only an edit that changed the table starts a V2 measurement
         if (store.rev !== revBefore) latency.mark(store.rev, `cell-A${e.cls + 1}-${e.target + 1}-${e.source + 1}`, t0);
         if (value !== e.value) editor.setTable(store.get().table);
+        say("", "");
       } else {
         const table = toggleMask(s.table, e.dir, e.target, e.source, e.on);
         apply({ ...s, table, tableMeta: { ...s.tableMeta, maskPreset: "custom" } }, "mask-edit");
+        say("", "");
       }
-      say("", "");
     } catch (err) {
       say("error", err instanceof Error ? err.message : String(err));
       editor.setTable(store.get().table);

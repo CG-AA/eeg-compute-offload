@@ -142,6 +142,15 @@
 .sm-sp-blocked[hidden] {
   display: none;
 }
+.sm-sp-reduced strong {
+  color: var(--sm-fail);
+  margin-right: 0.25em;
+}
+/* a measurement of an earlier design */
+.sm-sp-status[data-stale="true"] {
+  color: var(--sm-warn);
+  font-weight: 600;
+}
 .sm-sp-metric-v[data-state="fail"] {
   color: var(--sm-fail);
 }
