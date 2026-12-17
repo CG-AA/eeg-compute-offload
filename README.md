@@ -38,6 +38,10 @@ From the [Paper 2 methods summary](sources/Paper2_EEG_DCM_PEB_Methods.md): resti
 - When a decision is made, write it under "Decision" and change "Status".
 - The graph itself (nodes and arrows) is defined in the script block at the bottom of `decision-map.html`. If you change it there, update the matching node files.
 
+## Simulation prototype
+
+A 3D simulation of one candidate (masses on bending sticks with powered one-way links) lives in [sim/](sim/). Start with the [grand plan](sim/docs/GRAND_PLAN.md) and the [physics spike results](sim/oracle/spike/RESULTS.md).
+
 ## Sources
 
 Raw documents live in [sources/](sources/).
