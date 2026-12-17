@@ -151,6 +151,10 @@ describe("motion", () => {
     expect(motionCaption(mo, 12400, String, (m) => `${m * 1e6} um`)).toContain("12400");
     expect(motionCaption({ ...mo, label: "mode 2" }, 5, String, String)).toContain("arbitrary amplitude");
     expect(motionCaption({ kind: "none" }, 0, String, String)).toBe("No motion shown");
+    // a machine that does not move (zero stand-in) is not "hidden by exaggeration 0" (acceptance finding)
+    const still: Motion = { kind: "phasor", re: new Float32Array(3), im: new Float32Array(3), label: "harmonic" };
+    expect(motionCaption(still, 0, String, String)).toBe("harmonic: no motion (every displacement is zero)");
+    expect(motionCaption(mo, 0, String, String)).toBe("Harmonic at 10 Hz: motion hidden (exaggeration 0)");
   });
 });
 

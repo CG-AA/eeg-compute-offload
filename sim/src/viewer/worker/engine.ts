@@ -4,7 +4,9 @@ import type { Contraption, CTensor, Csd, DcmTable, DesignParams, FitOptions, Mod
 import { PAPER_FREQS_HZ } from "../../contracts";
 import { applyGainPreset, machineDelayModel, parseKnobId } from "../state/tableOps";
 import type { Backend, GeomKey } from "./backend";
+import { BUILDABLE, allZero, buildBlockOf } from "./buildBlock";
 import { makeDrive } from "./drive";
+import { fitNoiseFor } from "./fitNoise";
 import { relFrobenius, stableKey, toCArr } from "./numeric";
 import type {
   AnimView,
@@ -55,6 +57,8 @@ export interface EngineOptions {
 export const LIVE_GRACE_MS = 50;
 
 const FREQS = Float64Array.from(PAPER_FREQS_HZ);
+/** A recovered knob this close to its min or max counts as stopped by the bound. */
+const BOUND_TOL = 1e-6;
 const GEOM_KEYS: readonly GeomKey[] = ["diameter", "length", "mass", "stiffness", "damping", "gain"];
 
 /** A MessageChannel round trip: lets queued messages arrive without the 4 ms timer clamp. */
@@ -107,6 +111,8 @@ interface CompEntry {
   key: string;
   c: Contraption;
   plant: Plant;
+  /** The machine could not be assembled: its plant is the zero stand-in (every transfer zero). */
+  zero: boolean;
 }
 interface MachEntry {
   key: string;
@@ -323,13 +329,27 @@ export class Engine {
     if (this.comp && this.comp.key === key) return { entry: this.comp, ran: false };
     const c = this.backend.machine.compile(this.dyn.dyn, design);
     const plant = this.backend.machine.plant(c);
-    this.comp = { key, c, plant };
+    this.comp = { key, c, plant, zero: this.zeroPlant(plant) };
     this.mach = null;
     this.modesCache = null;
     if (plant.knobs.length !== kvLength && this.pipeline !== "secondary") {
       this.send({ t: "warning", id, code: "knob-count", message: `The machine has ${plant.knobs.length} knobs, the reference ${kvLength}.` });
     }
     return { entry: this.comp, ran: true };
+  }
+
+  /**
+   * A machine that could not be assembled is replaced by a stand-in whose transfer is zero at every frequency and
+   * every knob setting. Its checks are then a plain list (no slow dynamic checks), so the reasons are cheap.
+   */
+  private zeroPlant(plant: Plant): boolean {
+    if (!plant.transfer) return false;
+    try {
+      const T = plant.transfer(FREQS);
+      return allZero(T.re, T.im);
+    } catch {
+      return false;
+    }
   }
 
   private modesFor(knobKey: string, c: Contraption, kv: Float64Array): Mode[] {
@@ -414,6 +434,8 @@ export class Engine {
           error: { transfer: ref.T && mach.T ? relFrobenius(mach.T, ref.T) : null, csd: relFrobenius(mach.S.data, refS.data) },
           recompiled,
           timing,
+          // only a zero machine has its checks at hand without the slow dynamic checks (machine compile, E2)
+          block: comp.zero ? buildBlockOf(comp.c.checks, true) : { ...BUILDABLE, reasons: [] },
         };
         this.posted.spectra = spectraKey;
         this.postStage(id, { stage: "spectra", payload }, this.now() - t0);
@@ -436,7 +458,7 @@ export class Engine {
       const gapKey = stableKey({ ...x.table, delayModel: machineModel });
 
       const stages: { name: StageName; key: string | null; build: () => Promise<Stage> | Stage }[] = [
-        { name: "machine", key: comp.key, build: () => ({ stage: "machine", payload: this.machineView(c) }) },
+        { name: "machine", key: comp.key, build: () => ({ stage: "machine", payload: this.machineView(c, comp.zero) }) },
         { name: "anim", key: animKey, build: () => ({ stage: "anim", payload: this.animView(c, knobKey, kv, x) }) },
         {
           name: "physical",
@@ -477,7 +499,8 @@ export class Engine {
     }
   }
 
-  private machineView(c: Contraption): MachineView {
+  private machineView(c: Contraption, zero: boolean): MachineView {
+    const checks = c.checks; // one read: the machine computes its dynamic checks on the first read
     const aliases = this.backend.hints?.propAliases ?? {};
     const nodes = new Float32Array(c.nodes.length * 3);
     c.nodes.forEach((n, i) => {
@@ -523,9 +546,10 @@ export class Engine {
         if (l.knob !== undefined) o.knob = l.knob;
         return o;
       }),
-      checks: structuredClone([...c.checks]),
+      checks: structuredClone([...checks]),
       buildSheet: structuredClone(c.buildSheet),
       params: structuredClone(c.params),
+      block: buildBlockOf(checks, zero),
     };
   }
 
@@ -629,7 +653,7 @@ export class Engine {
       rp.setKnobs(truth);
       data = await rp.csd(FREQS);
     }
-    const extras = (experiment as unknown as { extras?: { calibrate?: (p: Plant, ref: Csd) => Promise<Plant>; constants?: { FIT_RIG?: Partial<FitOptions> } } }).extras;
+    const extras = (experiment as unknown as { extras?: { calibrate?: (p: Plant, ref: Csd) => Promise<Plant>; constants?: { FIT_RIG?: Partial<FitOptions>; FIT_ANALYTIC?: Partial<FitOptions> } } }).extras;
     let plant: Plant;
     let base: Partial<FitOptions> = {};
     if (spec.plant === "reference") plant = target.referencePlant(prior);
@@ -649,7 +673,9 @@ export class Engine {
     const opts: Partial<FitOptions> = { ...base };
     if (spec.options?.maxIterations !== undefined) opts.maxIterations = spec.options.maxIterations;
     if (spec.options?.fdStep !== undefined) opts.fdStep = spec.options.fdStep;
-    if (spec.options?.noise !== undefined) opts.noise = spec.options.noise;
+    // noise level: rig targets carry estimation noise far above the analytic default (fitNoise.ts)
+    const noiseChoice = fitNoiseFor(spec.data, input.rig, spec.options?.noise);
+    if (noiseChoice.noise !== undefined) opts.noise = noiseChoice.noise;
     opts.onIteration = (it) => this.send({ t: "fitIteration", id, iteration: it.iteration, cost: it.cost, knobs: Float64Array.from(it.knobs) });
     const res = await experiment.fit(plant, data, opts);
     const K = res.knobs.length;
@@ -657,6 +683,8 @@ export class Engine {
     const sd = Float64Array.from({ length: K }, (_v, i) => Math.sqrt(Math.max(0, res.covariance[i * K + i])));
     let maxAbsError = 0;
     for (let i = 0; i < K; i++) maxAbsError = Math.max(maxAbsError, Math.abs(recovered[i] - (truth[i] ?? NaN)));
+    // a knob at its min or max was stopped by the bound, not by the data
+    const atBound = plant.knobs.filter((k, i) => Math.abs(recovered[i] - k.min) <= BOUND_TOL || Math.abs(recovered[i] - k.max) <= BOUND_TOL).map((k) => k.id);
     return {
       spec: structuredClone(spec),
       ids: plant.knobs.map((k) => k.id),
@@ -673,6 +701,9 @@ export class Engine {
       logEvidence: res.logEvidence,
       trace: res.trace.map((t) => ({ iteration: t.iteration, cost: t.cost, knobs: Float64Array.from(t.knobs) })),
       ms: this.now() - t0,
+      atBound,
+      noise: opts.noise ?? extras?.constants?.FIT_ANALYTIC?.noise ?? Number.NaN,
+      noiseNote: noiseChoice.note,
     };
   }
 

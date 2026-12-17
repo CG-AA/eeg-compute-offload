@@ -1,5 +1,6 @@
 // Spectra panel (docs/plans/viewer.md 5.1 item 6, 4.2, 4.3, 4.15): reference against machine, one entry at a time.
 import "./spectra.css";
+import { buildState } from "../../app/buildable";
 import type { AppContext, PanelDef, PanelHandle } from "../../app/panelApi";
 import { coherence, entrySeries } from "../../app/derive";
 import { watchSize } from "../../kit/dom";
@@ -59,6 +60,7 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
   const btnMeasure = el("button", { type: "button", class: "sm-btn sm-btn-primary", testid: "btn-measure", text: "Measure on the rig" });
   const measureStatus = el("span", { class: "sm-sp-status", testid: "measure-status", "data-status": "idle", role: "status", text: "No measurement yet." });
   const rigReadout = el("p", { class: "sm-sp-rig", testid: "rig-readout" });
+  const blockNote = el("p", { class: "sm-sp-blocked", testid: "spectra-blocked", role: "alert", hidden: true });
 
   const plots = el("div", { class: "sm-sp-plots" });
   const magBox = el("div", { class: "sm-sp-plot" });
@@ -82,6 +84,7 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
         el("span", { class: "sm-sp-metric" }, [el("span", { class: "sm-sp-metric-l", text: "Cross-spectrum error" }), mCsd]),
         el("span", { class: "sm-sp-measure" }, [btnMeasure, measureStatus]),
       ]),
+      blockNote,
       plots,
       rigReadout,
       el("details", { class: "sm-sp-terms" }, [el("summary", { text: "What these words mean" }), helps, rigHelps]),
@@ -165,16 +168,22 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
     phaseBox.hidden = isCoh;
     cohBox.hidden = !isCoh;
     if (!sp) return;
-    mTransfer.textContent = pct(sp.error.transfer);
-    mCsd.textContent = pct(sp.error.csd);
+    // an unbuildable design: no machine curve and no error figure that would look like a result
+    const block = buildState(sp, results.get("machine"));
+    blockNote.hidden = block.buildable;
+    blockNote.textContent = block.buildable ? "" : `${block.summary} The machine curve is not drawn${block.zero ? ": the machine could not be assembled, so every machine figure would be zero" : ": the machine that can be built is not this design"}.`;
+    mTransfer.textContent = block.buildable ? pct(sp.error.transfer) : "cannot be built";
+    mCsd.textContent = block.buildable ? pct(sp.error.csd) : "cannot be built";
+    mTransfer.dataset.state = block.buildable ? "" : "fail";
+    mCsd.dataset.state = block.buildable ? "" : "fail";
 
     const F = sp.freqs.length;
     const gap: GapView | undefined = results.get("gap");
     const measured: MeasuredView | undefined = results.get("measured");
     const sources: { id: string; label: string; role: PlotSeries["role"]; set: SpectraSet | null | undefined; arr?: CArr | null }[] = [
       { id: "reference", label: `Reference (${sp.referenceModel})`, role: "reference", set: sp.reference },
-      { id: "machine", label: "Machine, exact", role: "machine", set: sp.machine },
     ];
+    if (block.buildable) sources.push({ id: "machine", label: "Machine, exact", role: "machine", set: sp.machine });
     if (v.overlayMeasured && v.quantity !== "transfer" && measured && measured.freqs.length === F) {
       sources.push({ id: "measured", label: "Rig measurement", role: "measured", set: null, arr: measured.csd });
     }
@@ -257,6 +266,18 @@ export function mountSpectra(host: HTMLElement, ctx: AppContext): PanelHandle {
     }),
   );
   offs.push(results.on("gap", () => draw()));
+  // the machine stage brings the limit checks that decide whether the design can be built
+  let blockKey = "";
+  offs.push(
+    results.on("machine", () => {
+      const b = buildState(results.get("spectra"), results.get("machine"));
+      const k = `${b.buildable}|${b.summary}`;
+      if (k !== blockKey) {
+        blockKey = k;
+        draw();
+      }
+    }),
+  );
   offs.push(
     results.on("measured", (m) => {
       setMeasure("done", `Measured in ${Math.round(m.ms)} ms on "${m.plantName}" (${m.rig.estimator}, seed ${m.rig.seed}).`);

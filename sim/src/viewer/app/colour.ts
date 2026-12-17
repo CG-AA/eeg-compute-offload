@@ -4,7 +4,8 @@ import type { ColourBy } from "../state/types";
 import type { MachineView, PhysicalView } from "../worker/protocol";
 
 export function colourField(by: ColourBy, machine: MachineView, physical: PhysicalView | undefined): ColourField | null {
-  if (by === "kind" || !physical) return null;
+  // a machine that could not be assembled has no loads to colour by (its stand-in reports zeros)
+  if (by === "kind" || !physical || machine.block?.zero) return null;
   const loads = new Map(physical.loads.map((l) => [l.partId, l]));
   const values = new Float64Array(machine.parts.length);
   machine.parts.forEach((p, i) => {

@@ -1,10 +1,11 @@
 // Pure logic of the Compute tests panel (docs/plans/viewer.md 4.14, 5.3 item 6; addendum G1, F9).
 // No DOM: tested in Node.
-import type { DcmTable, Metric, Report, RigConfig, Scenario } from "../../../contracts";
+import type { DcmTable, Metric, Report, Scenario } from "../../../contracts";
 import { SERIES_HINTS } from "../../real/hints";
 import type { SeriesHint } from "../../real/hints";
 import { applyGainPreset } from "../../state/tableOps";
 import type { SeriesRole } from "../../theme/theme";
+import type { FitView } from "../../worker/protocol";
 
 export type ScenarioStatus = "idle" | "queued" | "running" | "pass" | "fail" | "report" | "cancelled" | "error";
 export type FitStatus = "idle" | "running" | "done" | "cancelled" | "error";
@@ -212,20 +213,24 @@ export function gainsAreDefault(table: DcmTable): boolean {
   return JSON.stringify(applyGainPreset(table, "spm-default").A) === JSON.stringify(table.A);
 }
 
+/** Predicted relative error of the noise rig's Welch estimate (shared with the engine's fit noise level). */
+export { welchPredictedError } from "../../worker/fitNoise";
+
 /**
- * Predicted relative error of the noise rig's Welch estimate, about 1 / sqrt(effective averages), for 2 s periodic
- * Hann segments at 50 % overlap (the experiment's estimator, src/experiment/rig/measure.ts welchAverages). The
- * correlation of two neighbouring segments' windows is (sum w_j w_{j+L/2} / sum w_j^2)^2 = 1/36 for that window.
- * null for the MAR estimator (no closed form) and for records shorter than one segment.
+ * What the panel says about a finished fit. A knob that ended at its min or max was stopped by the bound, not by
+ * the data: the optimiser may report convergence (its cost stopped falling), but the fit has not found an answer
+ * there, so the panel does not say "Converged: yes" and shows a warning beside the result.
  */
-export function welchPredictedError(rig: Pick<RigConfig, "fs" | "duration" | "estimator">): number | null {
-  if (rig.estimator !== "welch") return null;
-  const samples = Math.round(rig.fs * rig.duration);
-  const L = Math.round(2 * rig.fs);
-  if (!(L >= 2) || samples < L) return null;
-  const step = Math.floor(L / 2);
-  const segments = Math.floor((samples - L) / step) + 1;
-  const rho = 1 / 36;
-  const effective = segments / (1 + 2 * (1 - 1 / segments) * rho);
-  return 1 / Math.sqrt(effective);
+export function fitOutcome(v: Pick<FitView, "converged" | "atBound" | "iterations">): { converged: string; ok: boolean; warning: string | null } {
+  const n = v.atBound.length;
+  if (n > 0) {
+    const which = v.atBound.join(", ");
+    return {
+      converged: `no: ${n} ${n === 1 ? "knob" : "knobs"} at a bound`,
+      ok: false,
+      warning: `${n === 1 ? "Knob" : "Knobs"} ${which} ended at the edge of the allowed range: the bound stopped the fit there, not the data. Treat the recovered gains as not recovered.`,
+    };
+  }
+  if (!v.converged) return { converged: `no (stopped after ${v.iterations} iterations)`, ok: false, warning: "The fit stopped before it converged. Treat the recovered gains with care." };
+  return { converged: "yes", ok: true, warning: null };
 }

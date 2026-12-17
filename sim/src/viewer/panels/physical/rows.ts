@@ -321,6 +321,16 @@ export interface Overview {
   /** Sensor noise as model volts rms and as travel [m] (addendum G7, F7). */
   sensorNoiseV: number;
   sensorNoiseM: number;
+  /** The machine could not be assembled (zero stand-in): every load figure is left out, not shown as 0 or infinity. */
+  noMachine: boolean;
+}
+
+/**
+ * Loads that describe a real machine. The zero stand-in of a machine that could not be assembled reports zero
+ * travel, force and power, so its margins come out as infinity: those are not results and are dropped.
+ */
+export function usableLoads(m: Pick<MachineView, "block">, loads: readonly PartLoad[] | undefined): readonly PartLoad[] | undefined {
+  return m.block?.zero ? undefined : loads;
 }
 
 function extreme(parts: readonly PartView[], values: readonly number[], pick: "max" | "min"): Extreme {
@@ -336,7 +346,9 @@ function extreme(parts: readonly PartView[], values: readonly number[], pick: "m
   return { value: best, partId: id };
 }
 
-export function overview(m: MachineView, loads: readonly PartLoad[] | undefined, rig: { sensorNoise: number }): Overview {
+export function overview(m: MachineView, allLoads: readonly PartLoad[] | undefined, rig: { sensorNoise: number }): Overview {
+  const loads = usableLoads(m, allLoads);
+  const noMachine = Boolean(m.block?.zero);
   const L = loadMap(loads);
   const ts = m.params.timeScale;
   const limits = marginLimits(m.checks, ts);
@@ -370,12 +382,13 @@ export function overview(m: MachineView, loads: readonly PartLoad[] | undefined,
       buckling: anyLow("buckling", (r) => r.bucklingMargin),
       resonance: anyLow("resonance", (r) => r.resonanceMargin),
     },
-    followerPower: finiteSum(m.parts.filter((p) => p.kind === "follower").map((p) => loadOf("powerW")(L.get(p.id)))),
-    driverPower: finiteSum(m.parts.filter((p) => p.kind === "driver").map((p) => loadOf("powerW")(L.get(p.id)))),
+    followerPower: noMachine ? NaN : finiteSum(m.parts.filter((p) => p.kind === "follower").map((p) => loadOf("powerW")(L.get(p.id)))),
+    driverPower: noMachine ? NaN : finiteSum(m.parts.filter((p) => p.kind === "driver").map((p) => loadOf("powerW")(L.get(p.id)))),
     bandTopMachineHz: bandTopMachineHz(ts),
     failedChecks: m.checks.filter((c) => !c.ok).length,
     sensorNoiseV: rig.sensorNoise,
     sensorNoiseM: rig.sensorNoise * m.params.metresPerVolt,
+    noMachine,
   };
 }
 

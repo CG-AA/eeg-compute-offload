@@ -405,6 +405,8 @@ export function motionCaption(motion: Motion, scale: number, formatScale: (s: nu
   if (motion.kind === "none") return "No motion shown";
   if (/^mode/i.test(motion.label)) return `${motion.label}: mode shape, arbitrary amplitude`;
   const A = maxAmplitude(motion);
+  // scale 0 has two causes: nothing moves (for example a machine that could not be built), or exaggeration 0
+  if (!(A > 0) || !Number.isFinite(A)) return `${motion.label}: no motion (every displacement is zero)`;
   if (scale === 0) return `${motion.label}: motion hidden (exaggeration 0)`;
   return `${motion.label}: motion x ${formatScale(scale)} (real travel at most ${formatTravel(A)})`;
 }

@@ -10,7 +10,7 @@ import { createGainPlot, createLinePlot } from "../../plots/index";
 import { CancelledError } from "../../worker/client";
 import type { FitSpec, FitView, GapView } from "../../worker/protocol";
 import type { FitStatus, PlotGroup, ScenarioStatus } from "./reportModel";
-import { gainsAreDefault, groupReport, metricVerdict, runAllIds, thresholdText, verdictOf, welchPredictedError } from "./reportModel";
+import { fitOutcome, gainsAreDefault, groupReport, metricVerdict, runAllIds, thresholdText, verdictOf, welchPredictedError } from "./reportModel";
 
 /** Fixed texts (addendum G5, plan 3.10). No hard-coded gap numbers besides this owner-approved sentence. */
 export const GAP_SENTENCE =
@@ -99,6 +99,7 @@ export function mountTests(host: HTMLElement, ctx: AppContext): PanelHandle {
   const fitCal = el("p", { class: "sm-ts-warn", testid: "fit-calibration-note", hidden: true, text: CALIBRATION_SAME });
   const fitPred = el("p", { class: "sm-ts-pred", testid: "fit-predicted-error", hidden: true });
   const fitMax = el("span", { class: "sm-ts-num", testid: "fit-max-error", text: "–" });
+  const fitWarn = el("p", { class: "sm-ts-warn", testid: "fit-warning", role: "alert", hidden: true });
   const fitFacts = el("dl", { class: "sm-ts-facts" });
   const traceBox = el("div", { class: "sm-ts-plot" });
   const gainsBox = el("div", { class: "sm-ts-plot" });
@@ -112,6 +113,7 @@ export function mountTests(host: HTMLElement, ctx: AppContext): PanelHandle {
     fitCal,
     el("div", { class: "sm-ts-fit-result" }, [
       el("p", { class: "sm-ts-headline" }, [el("span", { class: "sm-ts-headline-l", text: "Largest error against the true gains: " }), fitMax]),
+      fitWarn,
       fitPred,
       fitFacts,
     ]),
@@ -326,15 +328,21 @@ export function mountTests(host: HTMLElement, ctx: AppContext): PanelHandle {
       fitPred.textContent =
         e === null
           ? `Target spectra from the noise rig (${s.rig.estimator} estimate): no predicted error is available for this estimator.`
-          : `Target spectra from the noise rig: the Welch estimate's predicted error is about ${formatPct(e)} per bin (1 / sqrt of the effective averages, ${formatNum(s.rig.duration)} s record).`;
+          : `Target spectra from the noise rig: the Welch estimate's predicted error is about ${formatPct(e)} per bin (1 / sqrt of the effective averages, ${formatNum(s.rig.duration)} s record). The fit assumes this noise level.`;
     } else fitPred.hidden = true;
   };
   const renderFit = (v: FitView) => {
     fitMax.textContent = `${formatNum(v.maxAbsError, 3)} log units`;
-    const fact = (k: string, val: string) => [el("dt", { text: k }), el("dd", { class: "sm-ts-num", text: val })];
+    const out = fitOutcome(v);
+    fitWarn.hidden = out.warning === null;
+    fitWarn.textContent = out.warning ?? "";
+    const fact = (k: string, val: string, testid?: string) => [el("dt", { text: k }), el("dd", { class: "sm-ts-num", text: val, ...(testid ? { testid } : {}) })];
+    const noiseText = v.noise === "estimate" ? "estimated from the residual" : Number.isFinite(v.noise) ? `${formatPct(v.noise)} of the target's norm` : "the fit's default";
     fitFacts.replaceChildren(
       ...fact("In the loop / target", `${v.spec.plant} / ${v.spec.data}`),
-      ...fact("Converged", v.converged ? "yes" : "no"),
+      ...fact("Converged", out.converged, "fit-converged"),
+      ...fact("Knobs at a bound", v.atBound.length ? v.atBound.join(", ") : "none"),
+      ...fact("Noise level assumed", `${noiseText}. ${v.noiseNote}`),
       ...fact("Iterations", String(v.iterations)),
       ...fact("Plant evaluations (measurement runs on hardware)", String(v.evaluations)),
       ...fact("Residual (relative CSD error at the solution)", formatPct(v.residual)),

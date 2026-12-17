@@ -24,6 +24,12 @@ export interface DefaultsView {
   backend: BackendKind; table: DcmTable; design: DesignParams; rig: RigConfig;
   materials: Record<string, Material>; scenarios: Scenario[]; freqs: Float64Array;   // PAPER_FREQS_HZ
 }
+/**
+ * Why the compiled design cannot be built (see buildBlock.ts). `zero`: the machine could not be assembled and was
+ * replaced by a stand-in whose every transfer is zero, so its spectra, loads and margins mean nothing.
+ * `reasons`: the failing checks that make the design unbuildable, most basic cause first; empty when buildable.
+ */
+export interface BuildBlock { zero: boolean; reasons: { id: string; partId?: string; message: string }[] }
 export interface SpectraView {
   rev: number; freqs: Float64Array; outputs: number; inputs: number; regions: string[];
   knobs: KnobSpec[]; knobValues: Float64Array;
@@ -33,6 +39,11 @@ export interface SpectraView {
   error: { transfer: number | null; csd: number };
   recompiled: boolean;
   timing: { referenceMs: number; compileMs: number; spectraMs: number };
+  /**
+   * Buildability as far as the spectra stage knows it. It never computes the slow limit checks, so `reasons` is
+   * filled only when `zero` is true; the machine stage carries the full answer.
+   */
+  block: BuildBlock;
 }
 export interface PartView extends Omit<Part, "nodes" | "props"> {
   nodes: number[]; props: Record<string, number>;
@@ -46,6 +57,7 @@ export interface MachineView {
   populations: { id: string; region: number; kind: PopulationKind; tau: number }[];
   links: { target: number; source: number; kind: "self" | "intrinsic" | "extrinsic"; rate0: number; delay: number; knob?: number }[];
   checks: LimitCheck[]; buildSheet: BuildSheet; params: DesignParams;
+  block: BuildBlock;
 }
 export interface AnimView {
   source: "harmonic" | "mode"; label: string;
@@ -74,6 +86,12 @@ export interface FitView {
   truth: Float64Array; start: Float64Array; recovered: Float64Array; sd: Float64Array;
   maxAbsError: number; residual: number; iterations: number; converged: boolean; evaluations: number; logEvidence: number;
   trace: { iteration: number; cost: number; knobs: Float64Array }[]; ms: number;
+  /** Ids of the knobs that ended at their min or max: the fit was stopped by a bound there, not by the data. */
+  atBound: string[];
+  /** The noise level the fit assumed (relative to the target's norm), or "estimate" when the fit estimated it. */
+  noise: number | "estimate";
+  /** Why the noise level was chosen, one sentence for the panel. */
+  noiseNote: string;
 }
 export interface TraceSpec {
   signal: "impulse" | "step" | "sine" | "noise"; region: number; amplitude: number; freqHz: number; seed: number;

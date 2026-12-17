@@ -318,3 +318,17 @@ th[aria-sort="descending"] .sm-pd-sort::after {
 .sm-pd-ylabel-r {
   text-align: right;
 }
+
+/* an unbuildable design (acceptance finding) */
+.sm-pd-blocked {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--sm-fail);
+  border-left-width: 4px;
+  border-radius: var(--sm-radius);
+  background: var(--sm-surface);
+  font: 13px/1.4 var(--sm-font-ui);
+}
+.sm-pd-blocked[hidden] {
+  display: none;
+}

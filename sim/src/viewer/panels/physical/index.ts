@@ -4,6 +4,7 @@
 import "./physical.css";
 import type { LimitCheck } from "../../../contracts";
 import { DEFAULT_TRACE } from "../../app/autoTrace";
+import { buildState } from "../../app/buildable";
 import type { AppContext, PanelDef, PanelHandle } from "../../app/panelApi";
 import { el, formatNum, formatQty, helpLine } from "../../kit/index";
 import type { PlotSeries } from "../../plots/index";
@@ -29,6 +30,7 @@ import {
   SWEEP_SPEC,
   sweepMagnitude,
   traceSeries,
+  usableLoads,
 } from "./rows";
 
 type Sub = "overview" | "modes" | "sticks" | "followers" | "traces" | "sweep";
@@ -71,6 +73,7 @@ export function mountPhysical(host: HTMLElement, ctx: AppContext): PanelHandle {
   // ------------------------------------------------------------------ skeleton
   const tabs = el("div", { class: "sm-pd-tabs", role: "tablist", "aria-label": "Physical data views" });
   const status = el("p", { class: "sm-pd-status", role: "status", text: "Waiting for the machine ..." });
+  const blockNote = el("p", { class: "sm-pd-blocked", testid: "physical-blocked", role: "alert", hidden: true });
   const sections = new Map<Sub, HTMLElement>();
   const buttons = new Map<Sub, HTMLButtonElement>();
   for (const s of SUBS) {
@@ -81,7 +84,7 @@ export function mountPhysical(host: HTMLElement, ctx: AppContext): PanelHandle {
     sections.set(s.id, el("section", { class: "sm-pd-sec", "data-sub": s.id, role: "tabpanel", "aria-label": s.title, hidden: true }));
   }
   const body = el("div", { class: "sm-pd-body" }, [...sections.values()]);
-  host.append(el("div", { class: "sm-pd" }, [tabs, status, body]));
+  host.append(el("div", { class: "sm-pd" }, [tabs, status, blockNote, body]));
   const sec = (s: Sub) => sections.get(s) as HTMLElement;
 
   // overview
@@ -284,8 +287,9 @@ export function mountPhysical(host: HTMLElement, ctx: AppContext): PanelHandle {
     const s = store.get();
     const o = overview(m, results.get("physical")?.loads, s.rig);
     const t = o.totals;
+    const none = "no machine: it could not be assembled";
     const marginTile = (label: string, e: { value: number; partId: string | null }, limit: number, low: boolean | null, unit: string) =>
-      tile(label, x(e.value), e.partId ? `${e.partId}; limit ${x(limit)}${unit}` : "no load data yet", {
+      tile(label, x(e.value), e.partId ? `${e.partId}; limit ${x(limit)}${unit}` : o.noMachine ? none : "no load data yet", {
         partId: e.partId,
         state: Number.isNaN(e.value) || low === null ? undefined : low ? "fail" : "ok",
         stateText: low ? "a stick is below its limit" : undefined,
@@ -296,11 +300,11 @@ export function mountPhysical(host: HTMLElement, ctx: AppContext): PanelHandle {
       tile("Softest stick", formatQty(o.softest.value, "N/m"), o.softest.partId ?? "", { partId: o.softest.partId }),
       tile("Thickest stick", formatQty(o.thickest.value, "m"), o.thickest.partId ?? "", { partId: o.thickest.partId }),
       tile("Thinnest stick", formatQty(o.thinnest.value, "m"), o.thinnest.partId ?? "", { partId: o.thinnest.partId }),
-      tile("Largest travel (rms)", formatQty(o.travel.value, "m"), o.travel.partId ? `${o.travel.partId}; 3 sigma ${formatQty(3 * o.travel.value, "m")}` : "", { partId: o.travel.partId }),
+      tile("Largest travel (rms)", o.noMachine ? "–" : formatQty(o.travel.value, "m"), o.travel.partId ? `${o.travel.partId}; 3 sigma ${formatQty(3 * o.travel.value, "m")}` : o.noMachine ? none : "", { partId: o.travel.partId }),
       marginTile("Smallest stress margin", o.stressMargin, o.limits.stress, o.low.stress, ""),
       marginTile("Smallest buckling margin", o.bucklingMargin, o.limits.buckling, o.low.buckling, ""),
       marginTile("Smallest resonance margin", o.resonanceMargin, o.limits.resonance, o.low.resonance, " of the band top"),
-      tile("Follower power (total)", formatQty(o.followerPower, "W"), `drive actuators ${formatQty(o.driverPower, "W")}`),
+      tile("Follower power (total)", o.noMachine ? "–" : formatQty(o.followerPower, "W"), o.noMachine ? none : `drive actuators ${formatQty(o.driverPower, "W")}`),
       tile("Band top", formatQty(o.bandTopMachineHz, "Hz"), `machine Hz: 45 Hz model / time scale ${formatNum(m.params.timeScale)}`),
       tile("Sensor noise (rms)", formatQty(o.sensorNoiseM, "m"), `${formatNum(o.sensorNoiseV)} model V x ${formatQty(m.params.metresPerVolt, "m")} per V.${o.sensorNoiseM > 0 && o.sensorNoiseM < 1e-9 ? " Below 1 nm this needs high-end capacitive or interferometric sensing." : ""}`),
     );
@@ -364,7 +368,7 @@ export function mountPhysical(host: HTMLElement, ctx: AppContext): PanelHandle {
     const m = results.get("machine");
     if (!m) return;
     const lim = marginLimits(m.checks, m.params.timeScale);
-    lastStickRows = stickRows(m, results.get("physical")?.loads, lim);
+    lastStickRows = stickRows(m, usableLoads(m, results.get("physical")?.loads), lim);
     const rows = stickSort ? sortRows(lastStickRows, stickSort.key, stickSort.dir) : lastStickRows;
     const flagged = lastStickRows.filter((r) => r.flagged).length;
     stickNote.textContent = `${lastStickRows.length} sticks, ${flagged} below a limit. Limits: stress margin ${x(lim.stress)}, buckling margin ${x(lim.buckling)}, first resonance at least ${x(lim.resonance)} the band top (${formatNum(45 / m.params.timeScale)} Hz, machine).`;
@@ -383,7 +387,7 @@ export function mountPhysical(host: HTMLElement, ctx: AppContext): PanelHandle {
   };
 
   const renderFollowers = (m: MachineView) => {
-    const loads = results.get("physical")?.loads;
+    const loads = usableLoads(m, results.get("physical")?.loads);
     const fr = followerRows(m, loads, results.get("spectra")?.knobs);
     const q = (v: number, u: string) => (Number.isNaN(v) ? "–" : formatQty(v, u));
     const folRow = (r: FollowerRow) => {
@@ -569,6 +573,9 @@ export function mountPhysical(host: HTMLElement, ctx: AppContext): PanelHandle {
     if (!m) return;
     status.textContent = "";
     status.hidden = true;
+    const b = buildState(undefined, m);
+    blockNote.hidden = b.buildable;
+    blockNote.textContent = b.buildable ? "" : `${b.summary}${b.zero ? " The machine could not be assembled: travel, force, power and margins are not shown." : " Loads and margins below are for the machine that would be built instead, not for this design."}`;
     renderOverview(m);
     renderSticks();
     renderFollowers(m);

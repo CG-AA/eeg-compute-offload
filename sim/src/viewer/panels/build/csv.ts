@@ -31,6 +31,78 @@ export function buildSheetCsv(sheet: BuildSheet): string {
   return lines.map((l) => `${l}\r\n`).join("");
 }
 
+/**
+ * Shop units for the build sheet's prop keys. The machine reports props in SI under plain names (diameter in m,
+ * mass in kg, ...; src/machine/mapping/design/parts.ts). For the shop each column carries its unit in its name and
+ * the values are converted: lengths in mm, masses in g, times in ms, angles in degrees. Keys without a unit are
+ * plain ratios or text (PLAIN_COLUMNS). A key that is neither (for example the mock's, which already end in a unit)
+ * is passed through unchanged.
+ */
+export const SHOP_UNITS: Readonly<Record<string, { name: string; factor?: number; codes?: Readonly<Record<number, string>> }>> = {
+  angle: { name: "angle_deg", factor: 180 / Math.PI },
+  bandwidthHz: { name: "bandwidth_Hz" },
+  bodyMass: { name: "bodyMass_g", factor: 1e3 },
+  class: { name: "class", codes: { 0: "suspension", 1: "intrinsic", 2: "extrinsic" } },
+  conductorMassFraction: { name: "conductorMassFraction_pct", factor: 100 },
+  coupling: { name: "coupling_N_per_m" },
+  damping: { name: "damping_Ns_per_m" },
+  dampingRatio: { name: "dampingRatio" },
+  diameter: { name: "diameter_mm", factor: 1e3 },
+  extraLag: { name: "extraLag_ms", factor: 1e3 },
+  firstResonanceHz: { name: "firstResonance_Hz" },
+  forcePerUnit: { name: "forcePerUnit_N" },
+  gain: { name: "gain" },
+  lag: { name: "lag_ms", factor: 1e3 },
+  length: { name: "length_mm", factor: 1e3 },
+  lumpedMass: { name: "lumpedMass_g", factor: 1e3 },
+  mass: { name: "mass_g", factor: 1e3 },
+  naturalFreqHz: { name: "naturalFreq_Hz" },
+  radius: { name: "radius_mm", factor: 1e3 },
+  ratio: { name: "ratio" },
+  scale: { name: "sensorScale_V_per_m" },
+  sizeX: { name: "sizeX_mm", factor: 1e3 },
+  sizeY: { name: "sizeY_mm", factor: 1e3 },
+  sizeZ: { name: "sizeZ_mm", factor: 1e3 },
+  stiffness: { name: "stiffness_N_per_m" },
+  stiffnessTotal: { name: "stiffnessTotal_N_per_m" },
+  vaneMass: { name: "vaneMass_g", factor: 1e3 },
+};
+
+/** Columns that are plain ratios, codes or text, so they carry no unit. */
+export const PLAIN_COLUMNS: readonly string[] = ["class", "dampingRatio", "function", "gain", "material", "ratio"];
+
+/** The caption above the on-screen table; true for every column shopSheet writes. */
+export const SHEET_CAPTION =
+  "Parts grouped by kind and size. Each column with a unit carries it in its name (diameter_mm, mass_g, stiffness_N_per_m, lag_ms, ...); gain, ratio, dampingRatio, class, material and function are plain numbers or text.";
+
+/** Rounds away float noise of the unit conversion (0.28 * 1000 = 280.00000000000006). */
+function clean(v: number): number {
+  return Number.isFinite(v) ? Number(v.toPrecision(12)) : v;
+}
+
+/** The build sheet in shop units: renamed columns with their unit, converted values (SHOP_UNITS). */
+export function shopSheet(sheet: BuildSheet): BuildSheet {
+  return {
+    totals: sheet.totals,
+    rows: sheet.rows.map((r) => {
+      const props: Record<string, number | string> = {};
+      for (const [k, v] of Object.entries(r.props)) {
+        const u = SHOP_UNITS[k];
+        if (!u) props[k] = v;
+        else if (typeof v !== "number") props[u.name] = v;
+        else if (u.codes) props[u.name] = u.codes[v] ?? v;
+        else props[u.name] = clean(v * (u.factor ?? 1));
+      }
+      return { ...r, props };
+    }),
+  };
+}
+
+/** The CSV for download: shop units, the unit in each column name. buildSheetCsv(shopSheet(sheet)). */
+export function buildSheetShopCsv(sheet: BuildSheet): string {
+  return buildSheetCsv(shopSheet(sheet));
+}
+
 export const BUILD_NOTE = "Sized for the machine's own lag delay model. Not comparable with SPM gains.";
 
 export interface BuildSheetFile {

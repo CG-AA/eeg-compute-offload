@@ -153,6 +153,14 @@ button.sm-kpi:hover .sm-kpi-value {
 .sm-status[data-state="error"]::before {
   background: var(--sm-fail);
 }
+.sm-status[data-state="blocked"] {
+  color: var(--sm-fail);
+  font-weight: 600;
+}
+.sm-status[data-state="blocked"]::before {
+  background: var(--sm-fail);
+  border-radius: 1px;
+}
 
 /* ------------------------------------------------------------------ the delay note */
 
@@ -261,6 +269,29 @@ button.sm-kpi:hover .sm-kpi-value {
   bottom: var(--sm-gap);
   z-index: 2;
   max-width: min(420px, calc(100% - 2 * var(--sm-gap)));
+}
+/* an unbuildable design: a banner across the top of the 3D view */
+.sm-stage-blocked {
+  position: absolute;
+  top: calc(var(--sm-gap) * 5);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: min(560px, calc(100% - 2 * var(--sm-gap)));
+  padding: var(--sm-gap) calc(var(--sm-gap) * 1.5);
+  background: var(--sm-surface);
+  border: 1px solid var(--sm-fail);
+  border-left-width: 4px;
+  border-radius: var(--sm-radius);
+  color: var(--sm-text);
+  font: 13px/1.4 var(--sm-font-ui);
+}
+.sm-stage-blocked[hidden] {
+  display: none;
+}
+.sm-stage-blocked strong {
+  display: block;
+  color: var(--sm-fail);
 }
 .sm-btn {
   display: inline-flex;

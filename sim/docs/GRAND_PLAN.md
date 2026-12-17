@@ -79,7 +79,7 @@ Thresholds come from the spike. Changing one needs the owner.
 
 **Target**
 - T1. TypeScript reference equals the numpy oracle to 1e-8 on Jacobian, transfer and CSD for all four delay models over at least 20 random tables.
-- T2. The oracle reproduces the spike: stability (largest real eigenvalue -30.6 1/s under `spm`), and the gaps no-delay vs spm 0.289, first-order vs spm 0.188, pure vs spm 0.174 (each within 0.005).
+- T2. The oracle reproduces the spike: stability (largest real eigenvalue -30.6 1/s under `spm`), and the spike's gaps no-delay vs spm 0.289, first-order vs spm 0.188, all-terms-delayed vs spm 0.174 (each within 0.005). The last two are the spike's diagnostic variants, not the contract models: the contract `lag` and `pure` models are 0.379 and 0.372 from spm (section 2).
 - T3. `requiredDynamics` integrated directly equals `referencePlant` for `none`, `lag`, `pure` to 1e-8.
 - T4. Equality with SPM25 output itself is **unverified** until `.mat` files arrive. The loader test is skipped without data and says so.
 

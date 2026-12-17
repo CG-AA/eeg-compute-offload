@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BuildSheet } from "../../../contracts";
 import { createMockBackend } from "../../mock/index";
-import { BUILD_NOTE, buildSheetCsv, buildSheetJson, csvField, propColumns, propsText, totalsText } from "./csv";
+import { BUILD_NOTE, SHEET_CAPTION, buildSheetCsv, buildSheetJson, buildSheetShopCsv, csvField, propColumns, propsText, shopSheet, totalsText } from "./csv";
 
 const sheet: BuildSheet = {
   rows: [
@@ -68,5 +68,35 @@ describe("text helpers", () => {
   it("totals and props", () => {
     expect(totalsText(sheet.totals)).toBe("1 mass, 2 sticks, 0 dampers, 0 followers, 0 sensors, 0 drivers");
     expect(propsText({ b: 2, a: "x" })).toBe("a x, b 2");
+  });
+});
+
+describe("shop units (acceptance finding: columns were raw SI keys without units)", () => {
+  const si: BuildSheet = {
+    rows: [
+      { partId: "susp:r1.ss:0", kind: "stick", description: "rod", quantity: 8, props: { diameter: 0.00028, length: 0.0165, stiffness: 12.5, class: 0, angle: Math.PI / 2, material: "steel" } },
+      { partId: "mass:r1.ss", kind: "mass", description: "mass", quantity: 1, props: { mass: 0.02, bodyMass: 0.015898, dampingRatio: 1 } },
+      { partId: "follower:L0", kind: "follower", description: "f", quantity: 1, props: { gain: 2, lag: 0.016, extraLag: 7.96e-5 } },
+    ],
+    totals: sheet.totals,
+  };
+  it("renames to unit-carrying names and converts the values", () => {
+    const shop = shopSheet(si);
+    expect(shop.rows[0].props).toEqual({ diameter_mm: 0.28, length_mm: 16.5, stiffness_N_per_m: 12.5, class: "suspension", angle_deg: 90, material: "steel" });
+    expect(shop.rows[1].props).toEqual({ mass_g: 20, bodyMass_g: 15.898, dampingRatio: 1 });
+    expect(shop.rows[2].props).toEqual({ gain: 2, lag_ms: 16, extraLag_ms: 0.0796 });
+  });
+  it("the download CSV has the unit in each column name; the raw CSV is unchanged", () => {
+    expect(buildSheetShopCsv(si).split("\r\n")[0]).toBe("part_id,kind,description,quantity,angle_deg,bodyMass_g,class,dampingRatio,diameter_mm,extraLag_ms,gain,lag_ms,length_mm,mass_g,material,stiffness_N_per_m");
+    expect(buildSheetCsv(si).split("\r\n")[0]).toBe("part_id,kind,description,quantity,angle,bodyMass,class,dampingRatio,diameter,extraLag,gain,lag,length,mass,material,stiffness");
+  });
+  it("keys that already name their unit (the mock's) pass through", () => {
+    const b = createMockBackend({ delayScale: 0 });
+    const c = b.machine.compile(b.target.requiredDynamics(b.target.defaultTable()), b.machine.defaultParams());
+    expect(buildSheetShopCsv(c.buildSheet)).toBe(buildSheetCsv(c.buildSheet));
+  });
+  it("the caption does not claim more than the columns give", () => {
+    expect(SHEET_CAPTION).toContain("diameter_mm");
+    expect(SHEET_CAPTION).toContain("plain numbers or text");
   });
 });

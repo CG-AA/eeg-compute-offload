@@ -20,6 +20,8 @@ import { stableKey } from "../worker/numeric";
 import type { DefaultsView, LabInput, LiveInput, StageName } from "../worker/protocol";
 import { workerTransport } from "../worker/transport";
 import { createAutoTrace, traceFits } from "./autoTrace";
+import type { BuildState } from "./buildable";
+import { BUILDABLE_STATE, buildState } from "./buildable";
 import { colourField } from "./colour";
 import { installDebugHook } from "./debugHook";
 import { download, pickFile } from "./files";
@@ -101,7 +103,7 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
   // ---------------------------------------------------------------- DOM skeleton
   root.classList.add("sm-app");
   root.dataset.testid = "app";
-  const attrs = { ready: "false", busy: "true", labBusy: "false", backend: "", rev: "0", knobs: "0", modelHash: "", measuredHash: "", error: "" };
+  const attrs = { ready: "false", busy: "true", labBusy: "false", backend: "", rev: "0", knobs: "0", modelHash: "", measuredHash: "", error: "", buildable: "true", buildBlock: "" };
   Object.assign(root.dataset, attrs);
 
   const statusEl = el("div", { class: "sm-status", testid: "status", role: "status", "aria-live": "polite", "data-state": "busy", text: "Starting the compute worker ..." });
@@ -142,7 +144,8 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
   const resetView = el("button", { type: "button", class: "sm-btn", testid: "scene-reset-view", text: "Reset view", title: "Put the camera back to its start position." });
   const touchToggle = el("button", { type: "button", class: "sm-btn sm-touch-toggle", testid: "scene-touch-toggle", "aria-pressed": "false", text: "Unlock 3D" });
   const legendBox = el("div", { class: "sm-stage-legend" });
-  stage.append(stageView, partInfo, el("div", { class: "sm-stage-tools" }, [touchToggle, resetView]), legendBox);
+  const blockedEl = el("div", { class: "sm-stage-blocked", testid: "scene-blocked", role: "alert", hidden: true });
+  stage.append(stageView, partInfo, el("div", { class: "sm-stage-tools" }, [touchToggle, resetView]), legendBox, blockedEl);
 
   const grip = el("div", { class: "sm-grip", role: "separator", "aria-orientation": "horizontal", "aria-label": "Resize the lower panel", tabindex: 0 });
   const tabs = el("div", { class: "sm-tabs", role: "tablist" });
@@ -166,7 +169,7 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
     clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => (toastEl.hidden = true), kind === "error" ? 8000 : 4000);
   };
-  const setStatus = (state: "busy" | "ready" | "error", text: string) => {
+  const setStatus = (state: "busy" | "ready" | "error" | "blocked", text: string) => {
     statusEl.dataset.state = state;
     statusEl.textContent = text;
     statusEl.title = text;
@@ -358,14 +361,49 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
   const updateHash = () => {
     root.dataset.modelHash = modelHash({ spectra: results.get("spectra"), machine: results.get("machine"), physical: results.get("physical"), modes: results.get("modes") });
   };
+  // ---------------------------------------------------------------- buildability (an unbuildable design never looks normal)
+  let block: BuildState = BUILDABLE_STATE;
+  const renderErrorKpi = () => {
+    const s = results.get("spectra");
+    if (!s) return;
+    const e = s.error.transfer ?? s.error.csd;
+    const numbers = `Transfer: ${s.error.transfer === null ? "n/a" : pct(s.error.transfer)}; cross-spectrum: ${pct(s.error.csd)}.`;
+    if (!block.buildable) {
+      kError.value.textContent = "cannot be built";
+      kError.node.dataset.state = "fail";
+      kError.node.title = `${block.summary} ${block.zero ? "The machine could not be assembled, so there is no machine to compare." : `Error of the machine as it would be built: ${numbers}`}`;
+      return;
+    }
+    kError.value.textContent = `${pct(e)}${s.error.transfer === null ? " (CSD)" : ""}`;
+    delete kError.node.dataset.state;
+    kError.node.title = `${helpLine("relError").textContent ?? ""} ${numbers}`;
+  };
+  const updateBlock = () => {
+    const next = buildState(results.get("spectra"), results.get("machine"));
+    const changed = next.summary !== block.summary || next.zero !== block.zero;
+    block = next;
+    root.dataset.buildable = String(block.buildable);
+    root.dataset.buildBlock = block.summary;
+    blockedEl.hidden = block.buildable;
+    if (!block.buildable) {
+      blockedEl.replaceChildren(
+        el("strong", { text: "This design cannot be built." }),
+        block.reasons[0]?.message ?? "",
+        block.zero ? " No machine curve, motion, loads or margins are shown for it." : " The machine shown is not the design you asked for.",
+      );
+    }
+    renderErrorKpi();
+    if (changed) updateBusy();
+  };
+
   results.on("spectra", (s) => {
     root.dataset.knobs = String(s.knobs.length);
-    const e = s.error.transfer ?? s.error.csd;
-    kError.value.textContent = `${pct(e)}${s.error.transfer === null ? " (CSD)" : ""}`;
-    kError.node.title = `${helpLine("relError").textContent ?? ""} Transfer: ${s.error.transfer === null ? "n/a" : pct(s.error.transfer)}; cross-spectrum: ${pct(s.error.csd)}.`;
+    updateBlock();
+    renderErrorKpi();
     updateHash();
   });
   results.on("machine", (m) => {
+    updateBlock();
     const t = m.buildSheet.totals;
     kParts.value.textContent = `${t.masses} masses, ${t.sticks} sticks, ${t.followers} followers`;
     const failed = m.checks.filter((c) => !c.ok);
@@ -430,6 +468,7 @@ export async function startApp(root: HTMLElement, opts?: { backend?: BackendKind
     else {
       root.dataset.rev = String(submittedRev);
       if (lastError) setStatus("error", lastError);
+      else if (!block.buildable) setStatus("blocked", block.summary);
       else setStatus("ready", "ready");
       for (const w of idleWaiters.splice(0)) w();
     }

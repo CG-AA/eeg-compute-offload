@@ -5,6 +5,7 @@ import { applyGainPreset } from "../../state/tableOps";
 import {
   fallbackGroup,
   fallbackXLabel,
+  fitOutcome,
   gainsAreDefault,
   groupReport,
   knobLabelsFromNotes,
@@ -145,5 +146,24 @@ describe("fit helpers", () => {
     expect(welchPredictedError({ fs: 125, duration: 120, estimator: "welch" })).toBeCloseTo(1 / Math.sqrt(eff), 12);
     expect(welchPredictedError({ fs: 125, duration: 120, estimator: "mar" })).toBeNull();
     expect(welchPredictedError({ fs: 125, duration: 1, estimator: "welch" })).toBeNull();
+  });
+});
+
+describe("fitOutcome (acceptance finding: 'Converged yes' with knobs at their bounds)", () => {
+  it("knobs at a bound: not reported as converged, with a warning that names them", () => {
+    const o = fitOutcome({ converged: true, atBound: ["A1[4<-1]", "A4[2<-4]"], iterations: 12 });
+    expect(o.ok).toBe(false);
+    expect(o.converged).toBe("no: 2 knobs at a bound");
+    expect(o.warning).toContain("A1[4<-1], A4[2<-4]");
+    expect(o.warning).toContain("not recovered");
+  });
+  it("converged with no knob at a bound: yes, no warning", () => {
+    expect(fitOutcome({ converged: true, atBound: [], iterations: 9 })).toEqual({ converged: "yes", ok: true, warning: null });
+  });
+  it("not converged: says so with the iteration count", () => {
+    const o = fitOutcome({ converged: false, atBound: [], iterations: 40 });
+    expect(o.ok).toBe(false);
+    expect(o.converged).toBe("no (stopped after 40 iterations)");
+    expect(o.warning).not.toBeNull();
   });
 });

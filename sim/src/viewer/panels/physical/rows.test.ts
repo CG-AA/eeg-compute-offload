@@ -23,6 +23,7 @@ import {
   stickRows,
   sweepMagnitude,
   traceSeries,
+  usableLoads,
 } from "./rows";
 import { keepAllSplits, linearTicks, logTicks, secondarySplits } from "./ticks";
 
@@ -178,6 +179,23 @@ describe("rows on the mock machine", () => {
     expect(Number.isNaN(o.travel.value)).toBe(true);
     expect(o.travel.partId).toBeNull();
     expect(Number.isNaN(o.followerPower)).toBe(true);
+  });
+
+  it("a zero machine (could not be assembled): no load figure, no 'meets limit' verdict (acceptance finding)", async () => {
+    const v = await liveViews();
+    const zero: MachineView = { ...v.machine, block: { zero: true, reasons: [{ id: "assembly", message: "x" }] } };
+    // the stand-in reports zero loads: margins would come out as infinity and pass every limit
+    const zeroLoads: PartLoad[] = v.physical.loads.map((l) => ({ ...l, rmsDisplacement: 0, rmsForce: 0, peakStress: 0, stressMargin: Infinity, bucklingMargin: Infinity, powerW: 0 }));
+    const o = overview(zero, zeroLoads, { sensorNoise: 0 });
+    expect(o.noMachine).toBe(true);
+    expect(Number.isNaN(o.travel.value)).toBe(true);
+    expect(Number.isNaN(o.stressMargin.value)).toBe(true);
+    expect(Number.isNaN(o.bucklingMargin.value)).toBe(true);
+    expect(o.low).toEqual({ stress: null, buckling: null, resonance: null });
+    expect(Number.isNaN(o.followerPower)).toBe(true);
+    expect(usableLoads(zero, zeroLoads)).toBeUndefined();
+    expect(usableLoads(v.machine, v.physical.loads)).toBe(v.physical.loads);
+    expect(overview(v.machine, v.physical.loads, { sensorNoise: 0 }).noMachine).toBe(false);
   });
 
   it("mode rows keep the index and mark modes above the band", async () => {

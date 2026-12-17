@@ -127,3 +127,21 @@
     padding: 3px 0;
   }
 }
+
+/* an unbuildable design (acceptance finding): stated above the plots, no machine curve */
+.sm-sp-blocked {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--sm-fail);
+  border-left-width: 4px;
+  border-radius: var(--sm-radius);
+  background: var(--sm-surface);
+  color: var(--sm-text);
+  font: 13px/1.4 var(--sm-font-ui);
+}
+.sm-sp-blocked[hidden] {
+  display: none;
+}
+.sm-sp-metric-v[data-state="fail"] {
+  color: var(--sm-fail);
+}
